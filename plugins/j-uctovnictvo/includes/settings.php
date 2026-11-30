@@ -20,6 +20,9 @@ function juc_defaults() {
 		'vat_payer'      => 0,            // platiteľ DPH
 		'vat_period'     => 'quarter',    // month | quarter
 		'vat_from'       => '',           // platiteľ DPH od dátumu
+		'vat_7a'         => 0,            // registrovaný pre DPH podľa § 7a (služby zo zahraničia) – nie platiteľ
+		'vat_7a_from'    => '',           // § 7a od dátumu (Zoznam daní subjektu na portáli FS)
+		'vat_rate'       => 23,           // základná sadzba DPH v % (pre daň zo služieb zo zahraničia)
 		'start_date'     => '',           // automaticky účtovať doklady od tohto dátumu (napr. začiatok obdobia)
 		'lock_date'      => '',           // obdobie do tohto dňa vrátane je uzavreté (nemenné)
 		'auto'           => 1,            // automatické účtovanie zapnuté
@@ -167,6 +170,16 @@ function juc_page_settings() {
 		<?php wp_nonce_field( 'juc_settings' ); ?><input type="hidden" name="action" value="juc_settings">
 		<h3>Účtovná jednotka</h3>
 		<p><?php echo esc_html( $s['company'] . ( $s['ico'] ? ', IČO ' . $s['ico'] : '' ) . ( $s['dic'] ? ', DIČ ' . $s['dic'] : '' ) ); ?> · <?php echo 'micro' === $s['size'] ? 'mikro účtovná jednotka' : 'malá účtovná jednotka'; ?> · <?php echo $s['vat_payer'] ? 'platiteľ DPH' : 'neplatiteľ DPH'; ?> – <a href="<?php echo esc_url( juc_url( 'j-uctovnictvo-wizard', array( 'step' => 1 ) ) ); ?>">zmeniť v sprievodcovi</a></p>
+		<h3>DPH</h3>
+		<table class="form-table" role="presentation">
+			<tr><th>Registrácia pre DPH</th><td>
+				<label><input type="radio" name="vat_mode" value="none" <?php checked( ! $s['vat_payer'] && ! $s['vat_7a'] ); ?>> Neplatiteľ DPH</label><br>
+				<label><input type="radio" name="vat_mode" value="7a" <?php checked( ! $s['vat_payer'] && $s['vat_7a'] ); ?>> Registrovaný podľa <strong>§ 7a</strong> (služby zo zahraničia) od</label> <input type="date" name="vat_7a_from" value="<?php echo esc_attr( $s['vat_7a_from'] ); ?>"><br>
+				<label><input type="radio" name="vat_mode" value="payer" <?php checked( (bool) $s['vat_payer'] ); ?> disabled> Platiteľ DPH (§ 4) – zatiaľ nepodporované</label>
+				<p class="description">§ 7a: firma nie je platiteľ (faktúry vystavuje bez DPH), ale zo služieb od zahraničných dodávateľov (Google, Meta, Adobe…) sama vypočíta a odvedie DPH. Prijaté faktúry od dodávateľov s krajinou mimo SK (alebo IČ DPH/DIČ s iným kódom krajiny) sa od zadaného dňa zaúčtujú aj s daňou: náklad / 343. Daň je náklad – odpočet pri § 7a nie je. Podklady k priznaniu sú v časti Termíny a daň.</p>
+			</td></tr>
+			<tr><th><label for="js-icdph">IČ DPH</label></th><td><input id="js-icdph" name="icdph" value="<?php echo esc_attr( $s['icdph'] ); ?>" placeholder="SK2120000000" style="width:160px"> Sadzba DPH <input name="vat_rate" type="number" min="0" max="50" step="1" value="<?php echo esc_attr( $s['vat_rate'] ); ?>" style="width:70px"> %</td></tr>
+		</table>
 		<h3>Účtovanie</h3>
 		<table class="form-table" role="presentation">
 			<tr><th><label for="js-start">Automaticky účtovať doklady od</label></th><td><input type="date" id="js-start" name="start_date" value="<?php echo esc_attr( $s['start_date'] ); ?>"> <label><input type="checkbox" name="auto" value="1" <?php checked( (int) $s['auto'] ); ?>> automatické účtovanie zapnuté</label><p class="description">Posunutím dátumu dozadu sa doplnia staršie doklady (nič sa nezdvojí).</p></td></tr>
@@ -211,6 +224,10 @@ add_action( 'admin_post_juc_settings', function () {
 		'stock_method' => 'B' === ( $in['stock_method'] ?? '' ) ? 'B' : 'A',
 		'format_ID'    => false !== strpos( (string) ( $in['format_ID'] ?? '' ), '{n' ) ? sanitize_text_field( $in['format_ID'] ) : 'ID{RRRR}{nnnn}',
 		'format_PD'    => false !== strpos( (string) ( $in['format_PD'] ?? '' ), '{n' ) ? sanitize_text_field( $in['format_PD'] ) : 'PD{RRRR}{nnnn}',
+		'vat_7a'       => '7a' === ( $in['vat_mode'] ?? '' ) ? 1 : 0,
+		'vat_7a_from'  => preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) ( $in['vat_7a_from'] ?? '' ) ) ? $in['vat_7a_from'] : '',
+		'icdph'        => strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) ( $in['icdph'] ?? '' ) ) ),
+		'vat_rate'     => max( 0, min( 50, (int) ( $in['vat_rate'] ?? 23 ) ) ),
 	);
 	$rules = array();
 	foreach ( preg_split( '/\R/', (string) ( $in['bank_rules'] ?? '' ) ) as $line ) {

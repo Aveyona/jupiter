@@ -350,6 +350,8 @@ function juc_page_tools() {
 	</tbody></table>
 	<p class="description">Termíny pre s. r. o. s kalendárnym rokom, ktorá nie je platiteľom DPH. Ak 31. 3. pripadne na víkend, lehota sa posúva na najbližší pracovný deň. Overte ich s účtovníkom.</p>
 
+	<?php juc_render_vat7a( $yr ); ?>
+
 	<h2>Daň z príjmov PO – pomôcka k priznaniu (<?php echo (int) $yr; ?>)</h2>
 	<table class="widefat juc-table" style="max-width:720px"><tbody>
 		<tr><td>Výnosy (účtová trieda 6)</td><td class="n"><?php echo esc_html( juc_money( $t['revenue'] ) ); ?> €</td></tr>
@@ -473,3 +475,44 @@ add_action( 'admin_post_juc_result_split', function () {
 	}
 	juc_back_msg( $back, 'Rozdelenie výsledku za rok ' . $yr . ' je zaúčtované.' );
 } );
+
+/**
+ * § 7a: podklady k daňovému priznaniu k DPH po mesiacoch roka (od registrácie) – základ, daň, doklady a lehota
+ * (25. deň nasledujúceho mesiaca; pri víkende / sviatku najbližší pracovný deň). Priznanie sa podáva len za mesiac,
+ * v ktorom bola prijatá služba zo zahraničia.
+ */
+function juc_render_vat7a( $yr ) {
+	$from = (string) juc_opt( 'vat_7a_from' );
+	if ( ! juc_opt( 'vat_7a' ) || '' === $from || (int) substr( $from, 0, 4 ) > (int) $yr ) {
+		return;
+	}
+	$m0 = (int) substr( $from, 0, 4 ) === (int) $yr ? (int) substr( $from, 5, 2 ) : 1;
+	echo '<h2>DPH podľa § 7a – podklady k daňovému priznaniu (' . (int) $yr . ')</h2>';
+	echo '<p class="description">IČ DPH ' . esc_html( (string) juc_opt( 'icdph' ) ) . ', registrácia od ' . esc_html( juc_date( $from ) ) . '. Služby od zahraničných dodávateľov: základ = suma faktúry, daň ' . (int) juc_opt( 'vat_rate' ) . ' %. Priznanie a platba dane do 25. dňa nasledujúceho mesiaca – len za mesiac, v ktorom bola taká služba prijatá. Zahraničného dodávateľa spozná podľa krajiny v karte dodávateľa (alebo IČ DPH / DIČ s iným kódom krajiny ako SK).</p>';
+	echo '<table class="widefat striped juc-table" style="max-width:980px"><thead><tr><th>Mesiac</th><th class="n">Základ</th><th class="n">Daň</th><th>Lehota</th><th>Doklady</th></tr></thead><tbody>';
+	$any = false;
+	for ( $m = $m0; $m <= 12; $m++ ) {
+		$ym = sprintf( '%04d-%02d', $yr, $m );
+		if ( $ym . '-01' > current_time( 'Y-m-d' ) ) {
+			break;
+		}
+		$v = juc_vat7a_month( $ym );
+		if ( ! $v['docs'] ) {
+			continue;
+		}
+		$any  = true;
+		$due  = gmdate( 'Y-m-25', strtotime( $ym . '-01 +1 month' ) );
+		while ( in_array( (int) gmdate( 'N', strtotime( $due ) ), array( 6, 7 ), true ) || in_array( substr( $due, 5 ), array( '12-24', '12-25', '12-26', '01-01', '01-06' ), true ) ) {
+			$due = gmdate( 'Y-m-d', strtotime( $due . ' +1 day' ) );
+		}
+		$list = array();
+		foreach ( $v['docs'] as $doc ) {
+			$list[] = $doc[1] . ' ' . $doc[0] . ': ' . juc_money( $doc[2] ) . ' € → ' . juc_money( $doc[3] ) . ' €';
+		}
+		echo '<tr><td>' . esc_html( $m . '/' . $yr ) . '</td><td class="n">' . esc_html( juc_money( $v['base'] ) ) . ' €</td><td class="n"><strong>' . esc_html( juc_money( $v['tax'] ) ) . ' €</strong></td><td>' . esc_html( juc_date( $due ) ) . '</td><td><small>' . esc_html( implode( ' · ', $list ) ) . '</small></td></tr>';
+	}
+	if ( ! $any ) {
+		echo '<tr><td colspan="5">Zatiaľ žiadne služby od zahraničných dodávateľov od registrácie – priznanie sa nepodáva.</td></tr>';
+	}
+	echo '</tbody></table>';
+}
