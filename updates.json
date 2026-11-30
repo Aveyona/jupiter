@@ -2,18 +2,18 @@
   "repo": "Aveyona/jupiter",
   "plugins": {
     "j-help": {
-      "version": "1.12.3",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-help-v1.12.3/j-help-v1.12.3.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-help-v1.12.3",
+      "version": "1.12.4",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-help-v1.12.4/j-help-v1.12.4.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-help-v1.12.4",
       "published": "2026-11-30",
-      "notes": "Príručka: DPH podľa § 7a v J-Účtovníctve a IČ DPH v J-Fakturácii."
+      "notes": "Príručka: prijaté faktúry so slovenskou DPH od zahraničného dodávateľa pri § 7a."
     },
     "j-invoices": {
-      "version": "0.12.1",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.12.1/j-invoices-v0.12.1.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.12.1",
+      "version": "0.12.2",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.12.2/j-invoices-v0.12.2.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.12.2",
       "published": "2026-11-30",
-      "notes": "IČ DPH aj pri registrácii podľa § 7a (faktúry ostávajú bez DPH, IČ DPH sa na nich uvádza)."
+      "notes": "Prijatá faktúra: voľba „Dodávateľ už na faktúre účtoval slovenskú DPH“ – pri § 7a sa z nej daň nevypočíta druhý raz."
     },
     "j-emails": {
       "version": "0.5.4",

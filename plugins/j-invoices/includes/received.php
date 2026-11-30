@@ -99,6 +99,7 @@ add_action( 'admin_post_jinv_received_save', function () {
 	$data['iban']     = jinv_iban_clean( $in['iban'] ?? '' );
 	$data['category'] = sanitize_text_field( $in['category'] ?? '' );
 	$data['note']     = sanitize_textarea_field( $in['note'] ?? '' );
+	$data['vat_7a_skip'] = ! empty( $in['vat_7a_skip'] );
 
 	// Dodávateľ z adresára; nový sa do adresára uloží (ak to nie je vypnuté).
 	$pid = (int) ( $in['partner_id'] ?? 0 );
@@ -578,6 +579,7 @@ function jinv_render_received_form( $id ) {
 			<tr><th><label for="r-iban">Účet na úhradu (IBAN)</label></th><td><input id="r-iban" name="iban" class="regular-text" value="<?php echo esc_attr( jinv_iban_format( $d['iban'] ?? '' ) ); ?>" placeholder="SK.. .... .... .... .... ...."></td></tr>
 			<tr><th><label for="r-cat">Kategória</label></th><td><input id="r-cat" name="category" list="jinv-cats" value="<?php echo esc_attr( $d['category'] ?? '' ); ?>" placeholder="napr. Tovar, Doprava, Služby, Hosting"><?php jinv_categories_datalist(); ?></td></tr>
 			<tr><th><label for="r-file">Faktúra (PDF alebo fotka)</label></th><td><input id="r-file" type="file" name="file" accept=".pdf,image/jpeg,image/png,image/webp"><?php if ( ! empty( $d['file'] ) ) : ?><p class="description">Aktuálna príloha: <a href="<?php echo esc_url( jinv_received_url( 'file', $id ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $d['file_name'] ); ?></a> – nový súbor ju nahradí.</p><?php endif; ?><p class="description">Najviac 15 MB. Súbory sú uložené v chránenom priečinku, otvorí ich len správca obchodu.</p></td></tr>
+			<tr><th>DPH dodávateľa</th><td><label><input type="checkbox" name="vat_7a_skip" value="1" <?php checked( ! empty( $d['vat_7a_skip'] ) ); ?>> Dodávateľ už na faktúre účtoval slovenskú DPH</label><p class="description">Pri registrácii podľa § 7a sa z takejto faktúry daň nevypočíta druhý raz (napr. predplatné Claude, Adobe pre osobné kontá).</p></td></tr>
 			<tr><th><label for="r-note">Poznámka</label></th><td><textarea id="r-note" name="note" rows="3" class="large-text"><?php echo esc_textarea( $d['note'] ?? '' ); ?></textarea></td></tr>
 			<?php if ( ! $r ) : ?>
 				<tr><th>Úhrada</th><td><label><input type="checkbox" name="paid" value="1" id="r-paid"> Faktúra je už uhradená</label> <span id="r-paidd" hidden><input type="date" name="paid_date" value="<?php echo esc_attr( $today ); ?>" aria-label="Dátum úhrady"> <select name="paid_method" aria-label="Spôsob úhrady"><?php foreach ( jinv_pay_methods() as $k => $l ) : ?><option value="<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $l ); ?></option><?php endforeach; ?></select></span></td></tr>
