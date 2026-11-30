@@ -335,6 +335,7 @@ HTML
 <li>Akcie: <code>jinv_document_created</code>, <code>jinv_document_regenerated</code>, <code>jinv_payment_added</code>, <code>jinv_payment_deleted</code>, <code>jinv_bank_paired</code>, <code>jinv_bank_paired_order</code>.</li>
 <li>Filtre: <code>jinv_presets</code>, <code>jinv_transfer_methods</code>, <code>jinv_cod_methods</code>, <code>jinv_pay_methods</code>, <code>jinv_expense_categories</code>, <code>jinv_bank_order_by_number</code>.</li>
 <li>Väzby: <code>jdp_status_changed</code> (dobierka po doručení), <code>jsk_unit</code> (jednotka položky).</li>
+<li><strong>IČ DPH pri § 7a</strong> (0.12.1): firma registrovaná podľa § 7a vyplní IČ DPH v Nastaveniach – faktúry ostávajú bez DPH (text pre neplatiteľa), ale IČ DPH sa na nich uvádza.</li>
 </ul>
 <p>PDF: tFPDF s písmom DejaVu, QR kód chillerlan/php-qrcode, PAY by square 1.2.0. Banka: Fio API (jeden dopyt za 30 s), WP-Cron <code>jinv_bank_cron</code> každých 30 minút. E-maily cez Action Scheduler.</p>
 HTML

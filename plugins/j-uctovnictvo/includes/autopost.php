@@ -190,8 +190,89 @@ function juc_build_received( array $d ) {
 			'partner_name' => $d['customer_name'],
 			'vs'           => $vs,
 		),
-		'lines' => array( array( 'md' => $acc, 'd' => juc_acc_opt( 'acc_suppliers', '321' ), 'amount' => (float) $d['total'], 'text' => ( $cat ? $cat : 'Prijatá faktúra' ) . ' – ' . $d['number'], 'vs' => $vs ) ),
+		'lines' => array_merge(
+			array( array( 'md' => $acc, 'd' => juc_acc_opt( 'acc_suppliers', '321' ), 'amount' => (float) $d['total'], 'text' => ( $cat ? $cat : 'Prijatá faktúra' ) . ' – ' . $d['number'], 'vs' => $vs ) ),
+			juc_vat7a_lines( $d, $acc, $cat, $vs )
+		),
 	);
+}
+
+/** § 7a: je dodávateľ zahraničný? Krajina partnera mimo SK alebo DIČ / IČ DPH s iným kódom krajiny (IE…, DE…). */
+function juc_partner_foreign( $partner_id ) {
+	$p = ( (int) $partner_id && function_exists( 'jinv_partner_get' ) ) ? jinv_partner_get( (int) $partner_id ) : null;
+	if ( ! $p ) {
+		return false;
+	}
+	$country = strtoupper( (string) ( $p['country'] ?? '' ) );
+	if ( '' !== $country && 'SK' !== $country ) {
+		return true;
+	}
+	foreach ( array( 'icdph', 'dic' ) as $k ) {
+		$v = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) ( $p[ $k ] ?? '' ) ) );
+		if ( preg_match( '/^([A-Z]{2})[0-9A-Z]{2,}$/', $v, $m ) && 'SK' !== $m[1] ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/** § 7a: zahraničný dodávateľ služby, dodanie od dňa registrácie, nie tovar ani majetok. */
+function juc_vat7a_applies( array $d, $cat ) {
+	$from = (string) juc_opt( 'vat_7a_from' );
+	if ( ! juc_opt( 'vat_7a' ) || juc_opt( 'vat_payer' ) || '' === $from ) {
+		return false;
+	}
+	$date = $d['supply_date'] && '0000-00-00' !== $d['supply_date'] ? $d['supply_date'] : $d['issue_date'];
+	if ( $date < $from || in_array( $cat, array( 'Tovar', 'Materiál', 'Majetok' ), true ) || ! empty( $d['data']['vat_7a_skip'] ) ) {
+		return false;
+	}
+	return juc_partner_foreign( $d['partner_id'] );
+}
+
+/**
+ * § 7a: daň zo služby od zahraničnej osoby (§ 69 ods. 3) – základ = suma faktúry (zahraničný dodávateľ fakturuje bez slovenskej DPH),
+ * daň = základ × sadzba. Osoba podľa § 7a nemá odpočet, daň je náklad: MD nákladový účet / D 343.
+ */
+function juc_vat7a_lines( array $d, $acc, $cat, $vs ) {
+	if ( ! juc_vat7a_applies( $d, $cat ) ) {
+		return array();
+	}
+	$tax = round( (float) $d['total'] * (float) juc_opt( 'vat_rate' ) / 100, 2 );
+	if ( $tax <= 0 ) {
+		return array();
+	}
+	if ( function_exists( 'juc_account_ensure' ) ) {
+		juc_account_ensure( '343', 'Daň z pridanej hodnoty' );
+	}
+	return array( array( 'md' => $acc, 'd' => '343', 'amount' => $tax, 'text' => 'DPH § 7a (' . (int) juc_opt( 'vat_rate' ) . ' %) – ' . $d['number'], 'vs' => $vs ) );
+}
+
+/** § 7a: základ a daň za mesiac (Y-m) z prijatých faktúr – podklad k daňovému priznaniu k DPH. */
+function juc_vat7a_month( $ym ) {
+	global $wpdb;
+	if ( ! function_exists( 'jinv_table' ) ) {
+		return array( 'base' => 0, 'tax' => 0, 'docs' => array() );
+	}
+	$from = $ym . '-01';
+	$to   = gmdate( 'Y-m-t', strtotime( $from ) );
+	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . jinv_table() . " WHERE kind = 'received' AND status <> 'cancelled' AND COALESCE(NULLIF(supply_date,'0000-00-00'), issue_date) BETWEEN %s AND %s ORDER BY issue_date, id", $from, $to ), ARRAY_A ); // phpcs:ignore
+	$out  = array( 'base' => 0, 'tax' => 0, 'docs' => array() );
+	foreach ( $rows as $r ) {
+		$r['data'] = is_array( $r['data'] ?? null ) ? $r['data'] : (array) json_decode( (string) ( $r['data'] ?? '' ), true );
+		$cat       = (string) ( $r['data']['category'] ?? '' );
+		if ( '' === $cat && (int) $r['partner_id'] && function_exists( 'jinv_partner_get' ) ) {
+			$p   = jinv_partner_get( (int) $r['partner_id'] );
+			$cat = $p ? (string) $p['category'] : '';
+		}
+		if ( ! juc_vat7a_applies( $r, $cat ) ) {
+			continue;
+		}
+		$tax            = round( (float) $r['total'] * (float) juc_opt( 'vat_rate' ) / 100, 2 );
+		$out['base']   += (float) $r['total'];
+		$out['tax']    += $tax;
+		$out['docs'][]  = array( $r['number'], $r['customer_name'], (float) $r['total'], $tax, $r['issue_date'] );
+	}
+	return $out;
 }
 
 /**

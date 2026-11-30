@@ -195,7 +195,7 @@ function jinv_setting_fields() {
 			'country'  => array( 'Štát', 'text', '' ),
 			'ico'      => array( 'IČO', 'text', '' ),
 			'dic'      => array( 'DIČ', 'text', '' ),
-			'icdph'    => array( 'IČ DPH', 'text', 'Len ak ste platiteľ DPH.' ),
+			'icdph'    => array( 'IČ DPH', 'text', 'Ak máte pridelené IČ DPH – aj pri registrácii podľa § 7a (služby zo zahraničia), keď faktúry ostávajú bez DPH. Na faktúre sa potom uvádza.' ),
 			'register' => array( 'Zápis v registri', 'text', 'Napr. „Zapísaná v Obchodnom registri Okresného súdu Žilina, oddiel Sro, vložka č. …“' ),
 			'vat_payer' => array( 'Platiteľ DPH', 'checkbox', 'Zatiaľ sa podporujú faktúry neplatiteľa DPH.' ),
 			'vat_note' => array( 'Text pre neplatiteľa DPH', 'text', '' ),
