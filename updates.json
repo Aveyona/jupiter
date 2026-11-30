@@ -2,18 +2,18 @@
   "repo": "Aveyona/jupiter",
   "plugins": {
     "j-help": {
-      "version": "1.12.4",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-help-v1.12.4/j-help-v1.12.4.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-help-v1.12.4",
+      "version": "1.12.5",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-help-v1.12.5/j-help-v1.12.5.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-help-v1.12.5",
       "published": "2026-11-30",
-      "notes": "Príručka: prijaté faktúry so slovenskou DPH od zahraničného dodávateľa pri § 7a."
+      "notes": "Príručka: dobropis od dodávateľa a vrátené peniaze."
     },
     "j-invoices": {
-      "version": "0.12.2",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.12.2/j-invoices-v0.12.2.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.12.2",
+      "version": "0.12.3",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.12.3/j-invoices-v0.12.3.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.12.3",
       "published": "2026-11-30",
-      "notes": "Prijatá faktúra: voľba „Dodávateľ už na faktúre účtoval slovenskú DPH“ – pri § 7a sa z nej daň nevypočíta druhý raz."
+      "notes": "Banka: vrátené peniaze od dodávateľa sa dajú spárovať s jeho dobropisom (prijatá faktúra so zápornou sumou)."
     },
     "j-emails": {
       "version": "0.5.4",
@@ -37,11 +37,11 @@
       "notes": "Obrázky e-shopu sa v Knižnici multimédií skryjú aj pri premenovanej administrácii (/wp-admin/) a skryjú sa aj obrázky nahraté k produktu, ktoré produkt práve nepoužíva. Storno dokladu sa hneď prejaví v účtovníctve. Merné jednotky pri produkte (kus, hodina, kg, mesiac, licencia… aj vlastné), zobrazené pri zásobe, v dokladoch, pohyboch a balíčkoch, voliteľne aj pri cene v obchode. Balíčky (zostavy): k produktu sa v košíku automaticky pridajú súčasti (napr. členstvo a hodiny poradenstva) za bežnú alebo vlastnú cenu; prehľad J-Sklad → Balíčky. Akcie a novinky: hromadné zľavy s dátumom od – do a názvom akcie, novinky ručne alebo automaticky, štítky v obchode, krátke kódy [jsk_akcie] a [jsk_novinky]. Inventúra (súpis, čítačka, protokol, storno) a v príjemke dodávateľ z adresára J-Fakturácie s prepojením na prijatú faktúru."
     },
     "j-uctovnictvo": {
-      "version": "0.9.0",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-uctovnictvo-v0.9.0/j-uctovnictvo-v0.9.0.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-uctovnictvo-v0.9.0",
+      "version": "0.9.1",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-uctovnictvo-v0.9.1/j-uctovnictvo-v0.9.1.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-uctovnictvo-v0.9.1",
       "published": "2026-11-30",
-      "notes": "DPH podľa § 7a: nastavenie registrácie, zaúčtovanie dane zo služieb od zahraničných dodávateľov (náklad / 343) a podklady k daňovému priznaniu k DPH po mesiacoch v časti Termíny a daň."
+      "notes": "Vrátené peniaze od dodávateľa spárované s jeho dobropisom sa zaúčtujú banka / dodávateľ (221/321)."
     },
     "j-notes": {
       "version": "0.2.1",

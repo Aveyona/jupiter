@@ -389,7 +389,10 @@ function juc_build_banktx( array $t ) {
 	$line = null;
 	if ( 'matched' === $t['status'] && (int) $t['doc_id'] && function_exists( 'jinv_get' ) && ( $d = jinv_get( (int) $t['doc_id'] ) ) ) {
 		$vs = $d['vs'] ? $d['vs'] : $d['number'];
-		if ( 'received' === $d['kind'] ) {
+		if ( 'received' === $d['kind'] && $amt > 0 ) {
+			// Dobropis od dodávateľa – vrátené peniaze: banka / dodávateľ.
+			$line = array( 'md' => $bank, 'd' => juc_acc_opt( 'acc_suppliers', '321' ), 'amount' => $abs, 'text' => 'Vrátenie peňazí od dodávateľa – ' . $d['number'], 'vs' => $vs, 'partner_id' => (int) $d['partner_id'] );
+		} elseif ( 'received' === $d['kind'] ) {
 			$line = array( 'md' => juc_acc_opt( 'acc_suppliers', '321' ), 'd' => $bank, 'amount' => $abs, 'text' => 'Úhrada prijatej faktúry ' . $d['number'], 'vs' => $vs, 'partner_id' => (int) $d['partner_id'] );
 		} elseif ( 'proforma' === $d['kind'] ) {
 			$line = array( 'md' => $bank, 'd' => juc_acc_opt( 'acc_adv_recv', '324' ), 'amount' => $abs, 'text' => 'Prijatý preddavok – ' . $d['number'], 'vs' => $vs );

@@ -4,7 +4,7 @@ Tags: woocommerce, faktúry, faktúra, slovensko, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.12.2
+Stable tag: 0.12.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,9 @@ Faktúry pre slovenské e-shopy na WooCommerce. Súčasť rodiny doplnkov Jupite
 Pripravuje sa: PDF s QR kódom PAY by square, odoslanie zákazníkovi e-mailom po potvrdení, ručné faktúry, dobropisy, prijaté faktúry, export pre účtovníka.
 
 == Changelog ==
+
+= 0.12.3 =
+* Banka: príjem (vrátené peniaze od dodávateľa) sa dá spárovať s dobropisom od dodávateľa – prijatou faktúrou so zápornou sumou. Úhrada sa zapíše so zápornou sumou a dobropis bude vyrovnaný.
 
 = 0.12.2 =
 * Prijatá faktúra: voľba „Dodávateľ už na faktúre účtoval slovenskú DPH“ – pri registrácii podľa § 7a J-Účtovníctvo z takejto faktúry daň nevypočíta druhý raz.

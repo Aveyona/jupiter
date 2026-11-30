@@ -337,6 +337,7 @@ HTML
 <li>Väzby: <code>jdp_status_changed</code> (dobierka po doručení), <code>jsk_unit</code> (jednotka položky).</li>
 <li><strong>IČ DPH pri § 7a</strong> (0.12.1): firma registrovaná podľa § 7a vyplní IČ DPH v Nastaveniach – faktúry ostávajú bez DPH (text pre neplatiteľa), ale IČ DPH sa na nich uvádza.</li>
 <li><strong>Slovenská DPH od zahraničného dodávateľa</strong> (0.12.2): ak zahraničný dodávateľ už na faktúre účtoval slovenskú DPH (napr. predplatné Claude alebo Adobe pre osobné konto), pri prijatej faktúre zaškrtni „Dodávateľ už na faktúre účtoval slovenskú DPH“ – J-Účtovníctvo z nej pri § 7a daň nevypočíta druhý raz.</li>
+<li><strong>Dobropis od dodávateľa</strong> (0.12.3): zapíš ho ako prijatú faktúru so zápornou sumou (napr. −11,35). Vrátené peniaze v Banke sa s ním spárujú ako príjem – stačí zadať číslo dobropisu a Spárovať.</li>
 </ul>
 <p>PDF: tFPDF s písmom DejaVu, QR kód chillerlan/php-qrcode, PAY by square 1.2.0. Banka: Fio API (jeden dopyt za 30 s), WP-Cron <code>jinv_bank_cron</code> každých 30 minút. E-maily cez Action Scheduler.</p>
 HTML
