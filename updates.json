@@ -2,18 +2,18 @@
   "repo": "Aveyona/jupiter",
   "plugins": {
     "j-help": {
-      "version": "1.12.7",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-help-v1.12.7/j-help-v1.12.7.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-help-v1.12.7",
+      "version": "1.12.8",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-help-v1.12.8/j-help-v1.12.8.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-help-v1.12.8",
       "published": "2026-12-01",
-      "notes": "Príručka: skrytie neaktuálnej chyby zaúčtovania."
+      "notes": "Príručka: Účtovať ako službu pri produkte."
     },
     "j-invoices": {
-      "version": "0.12.4",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.12.4/j-invoices-v0.12.4.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.12.4",
+      "version": "0.12.5",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.12.5/j-invoices-v0.12.5.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.12.5",
       "published": "2026-12-01",
-      "notes": "Banka: „Na spárovanie“ a e-mail nerátajú pohyby, ktoré J-Účtovníctvo už zaúčtovalo bez faktúry (vklad, splátka, výber hotovosti…)."
+      "notes": "Produkt: voľba „Účtovať ako službu“ – položka faktúry je služba (602), aj keď produkt nie je virtuálny (napr. členstvo s posielaným balíčkom)."
     },
     "j-emails": {
       "version": "0.5.4",

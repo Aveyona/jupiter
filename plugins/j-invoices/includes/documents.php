@@ -138,7 +138,7 @@ function jinv_creditnote_items( WC_Order $o, $refund, $invoice ) {
 			$total   = (float) $it->get_total() + (float) $it->get_total_tax();
 			$q       = $qty > 0 ? $qty : 1;
 			$prod    = method_exists( $it, 'get_product' ) ? $it->get_product() : null;
-			$type    = $types[ $it->get_name() ] ?? ( $prod && $prod->is_virtual() ? 'virtual' : 'product' );
+			$type    = $types[ $it->get_name() ] ?? ( $prod && jinv_product_is_service( $prod ) ? 'service' : 'product' );
 			$items[] = array( 'name' => $it->get_name(), 'sku' => '', 'qty' => -1 * $q, 'unit' => 'ks', 'price' => round( abs( $total ) / $q, 2 ), 'total' => round( -1 * abs( $total ), 2 ), 'type' => $type );
 		}
 		foreach ( array_merge( $refund->get_shipping_methods(), $refund->get_fees() ) as $it ) {
