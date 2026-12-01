@@ -339,6 +339,7 @@ HTML
 <li><strong>Slovenská DPH od zahraničného dodávateľa</strong> (0.12.2): ak zahraničný dodávateľ už na faktúre účtoval slovenskú DPH (napr. predplatné Claude alebo Adobe pre osobné konto), pri prijatej faktúre zaškrtni „Dodávateľ už na faktúre účtoval slovenskú DPH“ – J-Účtovníctvo z nej pri § 7a daň nevypočíta druhý raz.</li>
 <li><strong>Dobropis od dodávateľa</strong> (0.12.3): zapíš ho ako prijatú faktúru so zápornou sumou (napr. −11,35). Vrátené peniaze v Banke sa s ním spárujú ako príjem – stačí zadať číslo dobropisu a Spárovať.</li>
 <li><strong>Na spárovanie</strong> (0.12.4): s J-Účtovníctvom sa tu ukazujú len pohyby, ktoré ešte nie sú zaúčtované – čakajú na faktúru alebo na rozhodnutie. Vklady konateľa, splátky či výbery hotovosti zaúčtované podľa pravidla sú v časti Pohyby.</li>
+<li><strong>Účtovať ako službu</strong> (0.12.5): v produkte → Všeobecné. Položka faktúry bude služba (tržba 602), aj keď sa produkt posiela – napr. členstvo s darčekovým balíčkom. Virtuálne produkty sú službou vždy.</li>
 </ul>
 <p>PDF: tFPDF s písmom DejaVu, QR kód chillerlan/php-qrcode, PAY by square 1.2.0. Banka: Fio API (jeden dopyt za 30 s), WP-Cron <code>jinv_bank_cron</code> každých 30 minút. E-maily cez Action Scheduler.</p>
 HTML

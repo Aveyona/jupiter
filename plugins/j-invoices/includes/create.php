@@ -88,7 +88,7 @@ function jinv_items_from_order( WC_Order $o ) {
 			'unit'  => $product && function_exists( 'jsk_unit' ) ? jsk_unit( $product ) : 'ks', // jednotka z J-Skladu (h, kg…)
 			'price' => round( $total / $qty, 2 ),
 			'total' => round( $total, 2 ),
-			'type'  => $product && $product->is_virtual() ? 'service' : 'product', // služba (virtuálny produkt) / tovar
+			'type'  => $product && jinv_product_is_service( $product ) ? 'service' : 'product', // služba (virtuálny produkt alebo „účtovať ako službu“) / tovar
 		);
 	}
 	foreach ( $o->get_shipping_methods() as $sh ) {
@@ -141,3 +141,41 @@ function jinv_display_status( array $inv ) {
 	}
 	return $inv['status'];
 }
+
+/**
+ * Je produkt pre faktúru a účtovníctvo služba? Virtuálny produkt áno; inak voľba „Účtovať ako službu“
+ * pri produkte (napr. členstvo s posielaným darčekovým balíčkom – potrebuje dopravu, ale tržba je za službu, 602).
+ */
+function jinv_product_is_service( $product ) {
+	if ( ! $product ) {
+		return false;
+	}
+	$own = (string) $product->get_meta( '_jinv_service' );
+	if ( '' === $own && $product->get_parent_id() ) {
+		$parent = wc_get_product( $product->get_parent_id() );
+		$own    = $parent ? (string) $parent->get_meta( '_jinv_service' ) : '';
+	}
+	if ( 'yes' === $own ) {
+		return true;
+	}
+	return $product->is_virtual();
+}
+
+add_action( 'woocommerce_product_options_general_product_data', function () {
+	woocommerce_wp_checkbox( array(
+		'id'          => '_jinv_service',
+		'label'       => 'Účtovať ako službu',
+		'description' => 'J-Fakturácia: položka na faktúre je služba (tržba 602), aj keď produkt nie je virtuálny – napr. členstvo s posielaným darčekovým balíčkom.',
+	) );
+} );
+
+add_action( 'woocommerce_process_product_meta', function ( $post_id ) {
+	if ( ! current_user_can( 'edit_product', $post_id ) ) {
+		return;
+	}
+	$p = wc_get_product( $post_id );
+	if ( $p ) {
+		$p->update_meta_data( '_jinv_service', isset( $_POST['_jinv_service'] ) ? 'yes' : 'no' ); // phpcs:ignore WordPress.Security.NonceVerification -- nonce overuje WooCommerce
+		$p->save_meta_data();
+	}
+} );
