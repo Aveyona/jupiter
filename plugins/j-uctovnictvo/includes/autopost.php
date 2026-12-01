@@ -1087,6 +1087,14 @@ function juc_render_autopost_box() {
 /* ---------------------------------------------------------------- Na zaúčtovanie */
 
 /** Pohyby v banke bez zápisu (čakajú na určenie účtu) – od začiatku účtovania. */
+/** J-Fakturácia → Banka: pohyb zaúčtovaný bez faktúry (podľa pravidla alebo ručne) už nečaká na spárovanie. */
+add_filter( 'jinv_bank_new_where', function ( $where ) {
+	if ( ! juc_start_date() ) {
+		return $where;
+	}
+	return $where . ' AND NOT EXISTS (SELECT 1 FROM ' . juc_t( 'entries' ) . " e WHERE e.source = 'bank' AND e.source_type = 'tx' AND e.source_id = " . jinv_table( 'banktx' ) . ".id AND e.status = 'posted')";
+} );
+
 function juc_queue_bank() {
 	global $wpdb;
 	$st = juc_start_date();
