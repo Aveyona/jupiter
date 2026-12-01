@@ -320,10 +320,11 @@ function jinv_bank_candidates( array $tx, $limit = 5 ) {
 	$t     = jinv_table();
 	$p     = jinv_table( 'payments' );
 	$amt   = abs( (float) $tx['amount'] );
-	// Výdaj sa páruje s prijatou faktúrou alebo s dobropisom (vrátenie peňazí zákazníkovi).
-	$kinds = (float) $tx['amount'] > 0 ? "('issued','proforma')" : "('received','creditnote')";
-	$rest  = "(ABS(i.total) - COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = i.id), 0))";
-	$where = array( "i.kind IN $kinds", "i.status = 'issued'", $wpdb->prepare( 'i.currency = %s', ! empty( $tx['currency'] ) ? $tx['currency'] : 'EUR' ) );
+	// Výdaj sa páruje s prijatou faktúrou alebo s dobropisom (vrátenie peňazí zákazníkovi),
+	// príjem s vydanou / zálohovou faktúrou alebo s dobropisom od dodávateľa (prijatá faktúra so zápornou sumou).
+	$kinds = (float) $tx['amount'] > 0 ? "(i.kind IN ('issued','proforma') OR (i.kind = 'received' AND i.total < 0))" : "i.kind IN ('received','creditnote')";
+	$rest  = "(ABS(i.total) - ABS(COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = i.id), 0)))";
+	$where = array( $kinds, "i.status = 'issued'", $wpdb->prepare( 'i.currency = %s', ! empty( $tx['currency'] ) ? $tx['currency'] : 'EUR' ) );
 	$or    = array();
 	if ( '' !== $tx['vs'] ) {
 		$or[] = $wpdb->prepare( "TRIM(LEADING '0' FROM i.vs) = %s", $tx['vs'] );
@@ -412,8 +413,10 @@ function jinv_bank_pair( $tx_id, $doc_id, $how = 'manual' ) {
 	if ( ! $tx || ! $doc ) {
 		return new WP_Error( 'jinv_bank', 'Pohyb alebo doklad neexistuje.' );
 	}
-	if ( ( (float) $tx['amount'] > 0 ) !== in_array( $doc['kind'], array( 'issued', 'proforma' ), true ) ) {
-		return new WP_Error( 'jinv_bank', (float) $tx['amount'] > 0 ? 'Príjem sa páruje s vydanou alebo zálohovou faktúrou.' : 'Výdaj sa páruje s prijatou faktúrou alebo s dobropisom.' );
+	// Dobropis od dodávateľa = prijatá faktúra so zápornou sumou; vrátené peniaze prídu ako príjem.
+	$supplier_cn = 'received' === $doc['kind'] && (float) $doc['total'] < 0;
+	if ( ( (float) $tx['amount'] > 0 ) !== ( in_array( $doc['kind'], array( 'issued', 'proforma' ), true ) || $supplier_cn ) ) {
+		return new WP_Error( 'jinv_bank', (float) $tx['amount'] > 0 ? 'Príjem sa páruje s vydanou alebo zálohovou faktúrou alebo s dobropisom od dodávateľa.' : 'Výdaj sa páruje s prijatou faktúrou alebo s dobropisom.' );
 	}
 	if ( (string) $doc['currency'] !== (string) ( $tx['currency'] ? $tx['currency'] : 'EUR' ) ) {
 		return new WP_Error( 'jinv_bank', 'Mena pohybu (' . $tx['currency'] . ') nesedí s menou dokladu (' . $doc['currency'] . ').' );
@@ -422,7 +425,7 @@ function jinv_bank_pair( $tx_id, $doc_id, $how = 'manual' ) {
 	if ( ! jinv_bank_claim( $tx_id ) ) {
 		return new WP_Error( 'jinv_bank', 'Pohyb už je spárovaný alebo sa práve páruje.' );
 	}
-	$pay = jinv_add_payment( $doc_id, abs( (float) $tx['amount'] ), array(
+	$pay = jinv_add_payment( $doc_id, $supplier_cn ? -abs( (float) $tx['amount'] ) : abs( (float) $tx['amount'] ), array(
 		'date'   => $tx['tx_date'],
 		'method' => 'bank',
 		'source' => 'bank',
@@ -635,7 +638,7 @@ add_action( 'admin_post_jinv_bank_tx', function () {
 		if ( ! $doc && ! empty( $in['number'] ) ) {
 			global $wpdb;
 			$tx   = jinv_bank_tx( $id );
-			$kind = $tx && (float) $tx['amount'] > 0 ? "kind IN ('issued','proforma')" : "kind IN ('received','creditnote')";
+			$kind = $tx && (float) $tx['amount'] > 0 ? "(kind IN ('issued','proforma') OR (kind = 'received' AND total < 0))" : "kind IN ('received','creditnote')";
 			$num  = trim( sanitize_text_field( $in['number'] ) );
 			$dig  = ltrim( preg_replace( '/\D/', '', $num ), '0' );
 			// Podľa VS len ak zadanie obsahuje číslice (inak by text bez čísla našiel doklad s prázdnym VS).

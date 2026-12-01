@@ -300,6 +300,7 @@ HTML
 <li>Filtre: <code>juc_templates</code> (predkontácie), <code>juc_cash_purposes</code>, <code>juc_issues_detect</code>, <code>juc_nontax_accounts</code>, <code>juc_muj_balance_rules</code>.</li>
 <li>WP-Cron: <code>juc_autopost</code> (každú hodinu), <code>juc_issues_daily</code> (denne ráno).</li>
 <li><strong>DPH podľa § 7a</strong> (0.9.0): v Nastaveniach → DPH zvoľ „Registrovaný podľa § 7a“, dátum registrácie (portál FS → Zoznam daní subjektu) a IČ DPH. Prijaté faktúry od zahraničných dodávateľov služieb (krajina v karte dodávateľa mimo SK alebo IČ DPH / DIČ s iným kódom krajiny) sa od toho dňa zaúčtujú aj s daňou 23 %: náklad / 343 (pri § 7a nie je odpočet, daň je náklad). Tovar, materiál a majetok sa nezdaňujú. V časti Termíny a daň je tabuľka po mesiacoch: základ, daň, doklady a lehota priznania (25. deň nasledujúceho mesiaca). Priznanie sa podáva len za mesiac, v ktorom bola služba zo zahraničia prijatá.</li>
+<li><strong>Vrátené peniaze od dodávateľa</strong> (0.9.1): príjem spárovaný s dobropisom od dodávateľa sa zaúčtuje 221 / 321 (banka / dodávateľ).</li>
 </ul>
 HTML
 	);
