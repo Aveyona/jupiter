@@ -302,6 +302,7 @@ HTML
 <li><strong>DPH podľa § 7a</strong> (0.9.0): v Nastaveniach → DPH zvoľ „Registrovaný podľa § 7a“, dátum registrácie (portál FS → Zoznam daní subjektu) a IČ DPH. Prijaté faktúry od zahraničných dodávateľov služieb (krajina v karte dodávateľa mimo SK alebo IČ DPH / DIČ s iným kódom krajiny) sa od toho dňa zaúčtujú aj s daňou 23 %: náklad / 343 (pri § 7a nie je odpočet, daň je náklad). Tovar, materiál a majetok sa nezdaňujú. V časti Termíny a daň je tabuľka po mesiacoch: základ, daň, doklady a lehota priznania (25. deň nasledujúceho mesiaca). Priznanie sa podáva len za mesiac, v ktorom bola služba zo zahraničia prijatá.</li>
 <li><strong>Vrátené peniaze od dodávateľa</strong> (0.9.1): príjem spárovaný s dobropisom od dodávateľa sa zaúčtuje 221 / 321 (banka / dodávateľ).</li>
 <li><strong>Banka v J-Fakturácii</strong> (0.9.2): pohyb zaúčtovaný bez faktúry (pravidlo, Na zaúčtovanie) sa v J-Fakturácii → Banka už neukazuje ako „Na spárovanie“ a nepočíta sa do e-mailu.</li>
+<li><strong>Skryť chybu</strong> (0.9.3): v „Na zaúčtovanie“ sa dá skryť chyba, ktorá už nie je aktuálna – doklad bol zmazaný alebo je v uzavretom období zaúčtovaný správne. Ak zdroj znova zlyhá, chyba sa vráti.</li>
 </ul>
 HTML
 	);

@@ -1095,6 +1095,20 @@ add_filter( 'jinv_bank_new_where', function ( $where ) {
 	return $where . ' AND NOT EXISTS (SELECT 1 FROM ' . juc_t( 'entries' ) . " e WHERE e.source = 'bank' AND e.source_type = 'tx' AND e.source_id = " . jinv_table( 'banktx' ) . ".id AND e.status = 'posted')";
 } );
 
+/** Skrytie chyby automatického účtovania („Na zaúčtovanie“). */
+add_action( 'admin_post_juc_err_dismiss', function () {
+	if ( ! current_user_can( JUC_CAP ) ) {
+		wp_die( 'Nemáte oprávnenie.' );
+	}
+	check_admin_referer( 'juc_err_dismiss' );
+	$errs = (array) get_option( 'juc_autopost_errors', array() );
+	unset( $errs[ sanitize_text_field( wp_unslash( $_POST['label'] ?? '' ) ) ] );
+	update_option( 'juc_autopost_errors', $errs, false );
+	juc_queue_count_reset();
+	wp_safe_redirect( juc_url( 'j-uctovnictvo-queue' ) );
+	exit;
+} );
+
 function juc_queue_bank() {
 	global $wpdb;
 	$st = juc_start_date();
@@ -1144,9 +1158,9 @@ function juc_page_queue() {
 	if ( $errs ) {
 		echo '<div class="juc-panel"><h3>Doklady, ktoré sa nepodarilo zaúčtovať</h3><ul class="juc-errs">';
 		foreach ( $errs as $k => $m ) {
-			echo '<li><strong>' . esc_html( $k ) . '</strong>: ' . esc_html( $m ) . '</li>';
+			echo '<li><strong>' . esc_html( $k ) . '</strong>: ' . esc_html( $m ) . ' <form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="juc-inline">' . wp_nonce_field( 'juc_err_dismiss', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="juc_err_dismiss"><input type="hidden" name="label" value="' . esc_attr( $k ) . '"><button class="button-link">Skryť</button></form></li>';
 		}
-		echo '</ul><p class="description">Po oprave (napr. doplnení účtu do rozvrhu alebo otvorení obdobia) kliknite Zaúčtovať nové doklady teraz.</p></div>';
+		echo '</ul><p class="description">Po oprave (napr. doplnení účtu do rozvrhu alebo otvorení obdobia) kliknite Zaúčtovať nové doklady teraz. <strong>Skryť</strong> – chyba už nie je aktuálna (doklad bol zmazaný alebo je v uzavretom období zaúčtovaný správne); ak sa zdroj znova zmení a zaúčtovanie zlyhá, chyba sa ukáže znova.</p></div>';
 	}
 	$pays = juc_queue_payments();
 	if ( $pays ) :
