@@ -4,7 +4,7 @@ Tags: woocommerce, accounting, double-entry, slovakia, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.9.2
+Stable tag: 0.9.3
 License: GPLv2 or later
 
 Podvojné účtovníctvo pre slovenské s. r. o. Súčasť rodiny Jupiter.
