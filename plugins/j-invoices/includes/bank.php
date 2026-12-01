@@ -102,11 +102,19 @@ function jinv_bank_tx( $id ) {
 	return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . jinv_table( 'banktx' ) . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore
 }
 
+/**
+ * Podmienka „čaká na spárovanie“. J-Účtovníctvo cez filter vynechá pohyby, ktoré už zaúčtovalo bez faktúry
+ * (vklad konateľa, splátka, výber z pokladne…) – tie netreba párovať, len by strašili v počte a v e-maile.
+ */
+function jinv_bank_new_where() {
+	return (string) apply_filters( 'jinv_bank_new_where', "status = 'new'" );
+}
+
 function jinv_bank_unmatched_count() {
 	global $wpdb;
 	$n = get_transient( 'jinv_bank_unmatched' );
 	if ( false === $n ) {
-		$n = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . jinv_table( 'banktx' ) . " WHERE status = 'new'" ); // phpcs:ignore
+		$n = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . jinv_table( 'banktx' ) . ' WHERE ' . jinv_bank_new_where() ); // phpcs:ignore
 		set_transient( 'jinv_bank_unmatched', $n, 2 * MINUTE_IN_SECONDS );
 	}
 	return (int) $n;
@@ -711,7 +719,7 @@ function jinv_render_bank() {
 		return;
 	}
 	$q     = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore
-	$where = array( 'new' === $view ? "status = 'new'" : '1=1' );
+	$where = array( 'new' === $view ? jinv_bank_new_where() : '1=1' );
 	if ( '' !== $q ) {
 		$like    = '%' . $wpdb->esc_like( $q ) . '%';
 		$where[] = $wpdb->prepare( '(vs LIKE %s OR counter_name LIKE %s OR message LIKE %s OR counter_account LIKE %s)', $like, $like, $like, $like );
@@ -731,7 +739,7 @@ function jinv_render_bank() {
 		</form>
 	<?php endif; ?>
 	<?php if ( 'new' === $view && ! $rows ) : ?>
-		<p class="jinv-done">Všetky pohyby sú spárované. ✓</p>
+		<p class="jinv-done">Všetky pohyby sú spárované. ✓</p><?php if ( has_filter( 'jinv_bank_new_where' ) ) : ?><p class="description">Pohyby, ktoré J-Účtovníctvo už zaúčtovalo bez faktúry (vklad, splátka, výber hotovosti…), sa tu nezobrazujú – nájdete ich v časti Pohyby.</p><?php endif; ?>
 		<?php
 		return;
 	endif;
