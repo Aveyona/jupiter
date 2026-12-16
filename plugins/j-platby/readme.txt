@@ -22,6 +22,7 @@ Platby kartou pre WooCommerce cez Stripe Checkout. Súčasť rodiny Jupiter.
 
 = 0.2.2 =
 * Testovací režim: platba kartou sa v pokladni zobrazí len správcovi obchodu (prihlásený s právom spravovať WooCommerce), zákazníci ju neuvidia – na živom obchode sa dá bezpečne skúšať.
+* Kľúče vložené zo schránky sa očistia od neviditeľných znakov a medzier (kľúč sa predtým niekedy neuložil).
 
 = 0.2.1 =
 * Platba sa nezapíše druhýkrát k novej faktúre po storne; testovacie platby sa nezapisujú ako úhrady.
