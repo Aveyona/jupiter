@@ -14,7 +14,7 @@ final class JPL_Blocks_Stripe extends AbstractPaymentMethodType {
 	}
 
 	public function is_active() {
-		return 'no' !== ( $this->settings['enabled'] ?? 'yes' ) && jpl_ready();
+		return 'no' !== ( $this->settings['enabled'] ?? 'yes' ) && jpl_ready() && ( ! jpl_is_test() || current_user_can( 'manage_woocommerce' ) );
 	}
 
 	public function get_payment_method_script_handles() {

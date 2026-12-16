@@ -3,7 +3,7 @@ Contributors: aveyona
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 
 Platby kartou pre WooCommerce cez Stripe Checkout. Súčasť rodiny Jupiter.
@@ -19,6 +19,9 @@ Platby kartou pre WooCommerce cez Stripe Checkout. Súčasť rodiny Jupiter.
 * Úhrada kartou sa zapíše k faktúre J-Fakturácie, poplatok Stripe do J-Účtovníctva (568 / 261).
 
 == Changelog ==
+
+= 0.2.2 =
+* Testovací režim: platba kartou sa v pokladni zobrazí len správcovi obchodu (prihlásený s právom spravovať WooCommerce), zákazníci ju neuvidia – na živom obchode sa dá bezpečne skúšať.
 
 = 0.2.1 =
 * Platba sa nezapíše druhýkrát k novej faktúre po storne; testovacie platby sa nezapisujú ako úhrady.
