@@ -49,6 +49,10 @@ add_action( 'plugins_loaded', function () {
 			if ( ! jpl_ready() || ! parent::is_available() ) {
 				return false;
 			}
+			// Testovací režim: platbu kartou vidí len správca obchodu – zákazník nemôže „zaplatiť“ testovacou kartou.
+			if ( jpl_is_test() && ! is_admin() && ! current_user_can( 'manage_woocommerce' ) ) {
+				return false;
+			}
 			// Stripe prijme najmenej 0,50 €.
 			if ( WC()->cart && ! is_admin() && (float) $this->get_order_total() > 0 && (float) $this->get_order_total() < 0.5 ) {
 				return false;

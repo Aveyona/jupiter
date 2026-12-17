@@ -29,6 +29,19 @@ function jpl_opt( $k ) {
 	return jpl_settings()[ $k ] ?? null;
 }
 
+/**
+ * Kľúč vložený zo schránky: odstráni neviditeľné znaky (medzery, nezlomiteľné medzery, znaky nulovej šírky)
+ * a ak text obsahuje kľúč s očakávanou predponou, vráti len ten kľúč.
+ */
+function jpl_clean_key( $raw, $prefix_re ) {
+	$v = (string) wp_unslash( $raw );
+	$v = preg_replace( '/[\x{00A0}\x{200B}-\x{200D}\x{2060}\x{FEFF}\s]+/u', '', $v );
+	if ( preg_match( '/' . $prefix_re . '[A-Za-z0-9]+/', $v, $mm ) ) {
+		return $mm[0];
+	}
+	return (string) $v;
+}
+
 function jpl_key() {
 	return hash( 'sha256', wp_salt( 'auth' ) . 'j-platby', true );
 }
@@ -105,13 +118,13 @@ add_action( 'admin_post_jpl_settings', function () {
 	$s['mode']      = 'live' === ( $_POST['mode'] ?? '' ) ? 'live' : 'test';
 	$s['post_fees'] = empty( $_POST['post_fees'] ) ? 0 : 1;
 	foreach ( array( 'test', 'live' ) as $m ) {
-		$pk = trim( sanitize_text_field( wp_unslash( $_POST[ 'pk_' . $m ] ?? '' ) ) );
+		$pk = jpl_clean_key( $_POST[ 'pk_' . $m ] ?? '', 'pk_' . $m . '_' );
 		if ( '' === $pk || 0 === strpos( $pk, 'pk_' . $m . '_' ) ) {
 			$s[ 'pk_' . $m ] = $pk;
 		} else {
-			$errs[] = 'Publikovateľný kľúč (' . $m . ') musí začínať pk_' . $m . '_';
+			$errs[] = 'Publikovateľný kľúč (' . $m . ') musí začínať pk_' . $m . '_ – vložená hodnota začína „' . esc_html( mb_substr( $pk, 0, 8 ) ) . '…“' . ( 0 === strpos( $pk, 'pk_' ) ? '' : ' (skopírujte kľúč tlačidlom kopírovania v Stripe)' );
 		}
-		$sk = trim( (string) wp_unslash( $_POST[ 'sk_' . $m ] ?? '' ) );
+		$sk = jpl_clean_key( $_POST[ 'sk_' . $m ] ?? '', '(?:sk|rk)_' . $m . '_' );
 		if ( ! empty( $_POST[ 'sk_' . $m . '_clear' ] ) ) {
 			$s[ 'sk_' . $m ] = '';
 		} elseif ( '' !== $sk ) {
@@ -121,7 +134,7 @@ add_action( 'admin_post_jpl_settings', function () {
 				$errs[] = 'Tajný kľúč (' . $m . ') musí začínať sk_' . $m . '_ (alebo rk_' . $m . '_)';
 			}
 		}
-		$wh = trim( (string) wp_unslash( $_POST[ 'wh_' . $m ] ?? '' ) );
+		$wh = jpl_clean_key( $_POST[ 'wh_' . $m ] ?? '', 'whsec_' );
 		if ( ! empty( $_POST[ 'wh_' . $m . '_clear' ] ) ) {
 			$s[ 'wh_' . $m ] = '';
 		} elseif ( '' !== $wh ) {

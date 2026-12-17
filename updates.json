@@ -58,9 +58,9 @@
       "notes": "Súhrn Čaká na vás, hľadanie na nástenke, aktualizácie a príručka na dlaždici, zapnutie vypnutého doplnku, počítadlá podstránok v zlúčenom menu, len doplnky z rodiny Jupiter. Stav doplnku na dlaždici nástenky (napr. webhook J-Platieb)."
     },
     "j-platby": {
-      "version": "0.2.1",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-platby-v0.2.1/j-platby-v0.2.1.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-platby-v0.2.1",
+      "version": "0.2.2",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-platby-v0.2.2/j-platby-v0.2.2.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-platby-v0.2.2",
       "published": "2026-10-31",
       "notes": "Bez dvojitej úhrady po storne faktúry, testové platby nie sú úhrady, kontrola sumy/meny/režimu, CSV bez vzorcov. Opravy: upozornenie na nečitateľný kľúč a odmietnutý webhook, platobná stránka zladená s rušením nezaplatených objednávok, čistá suma po vrátení, bloková pokladňa pod 0,50 €. Nové: odkaz na platbu kartou z objednávky, export CSV, stav webhooku na nástenke."
     },
