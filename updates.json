@@ -72,9 +72,9 @@
       "notes": "Doprava zadarmo pri každom spôsobe dopravy, série s exportom a tlačou kódov, detail kupónu s objednávkami a poskytnutou zľavou, štatistika, duplikovanie, kategórie a produkty, nastavenia dĺžky a predpony kódu, opravy (neplatný e-mail, platnosť, stránkovanie). Prvá verzia: evidencia zľavových kódov, automaticky generovaný kód (4 znaky), hromadné vytvorenie, stav a použitie kódov s objednávkami, vypnutie a zapnutie."
     },
     "j-doprava": {
-      "version": "0.3.1",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-doprava-v0.3.1/j-doprava-v0.3.1.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-doprava-v0.3.1",
+      "version": "0.3.2",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-doprava-v0.3.2/j-doprava-v0.3.2.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-doprava-v0.3.2",
       "published": "2026-10-31",
       "notes": "Jedna definícia dobierky pre J-Fakturáciu, odinštalovanie. Oprava dobierky pri stave Spracováva sa, upozornenie na nečitateľné API heslo, spoľahlivejšie sledovanie. Nové: automatické podanie zásielky, záložka Na tlač, spätná zásielka, Slovenská pošta – ePodací hárok, e-mail Pripravené na osobný odber."
     }

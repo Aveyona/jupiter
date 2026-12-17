@@ -34,6 +34,7 @@ add_action( 'woocommerce_shipping_init', function () {
 				'cost'      => array( 'title' => 'Cena (€)', 'type' => 'price', 'default' => $this->default_cost(), 'placeholder' => '0,00' ),
 				'free_from' => array( 'title' => 'Zadarmo od sumy objednávky (€)', 'type' => 'price', 'default' => '', 'placeholder' => 'nikdy', 'description' => 'Suma tovaru v košíku (po zľavách) – prázdne = doprava sa vždy platí.', 'desc_tip' => true ),
 				'max_kg'    => array( 'title' => 'Maximálna hmotnosť (kg)', 'type' => 'number', 'default' => $this->max_kg, 'custom_attributes' => array( 'step' => '0.1', 'min' => '0' ) ),
+				'admin_only' => array( 'title' => 'Len pre správcu (skúška)', 'type' => 'checkbox', 'label' => 'Zobraziť v pokladni len prihlásenému správcovi obchodu – zákazníci tento spôsob dopravy neuvidia', 'default' => 'no' ),
 			);
 		}
 
@@ -43,6 +44,10 @@ add_action( 'woocommerce_shipping_init', function () {
 
 		public function is_available( $package ) {
 			if ( ! jdp_ready() ) {
+				return false;
+			}
+			// Skúšobný režim: spôsob dopravy vidí len správca obchodu.
+			if ( 'yes' === $this->get_option( 'admin_only', 'no' ) && ! current_user_can( 'manage_woocommerce' ) ) {
 				return false;
 			}
 			$max = (float) $this->get_option( 'max_kg', $this->max_kg );

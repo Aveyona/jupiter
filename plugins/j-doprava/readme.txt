@@ -4,7 +4,7 @@ Tags: woocommerce, shipping, packeta, zasilkovna, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.1
+Stable tag: 0.3.2
 License: GPLv2 or later
 
 Doprava pre WooCommerce: Packeta – výdajné miesta a Z-BOXy, doručenie na adresu, podanie zásielok, štítky a sledovanie. Súčasť rodiny Jupiter.
@@ -25,6 +25,9 @@ Doprava pre WooCommerce: Packeta – výdajné miesta a Z-BOXy, doručenie na ad
 Pripravuje sa: výplaty dobierok a ich párovanie s bankou, ďalší prepravcovia.
 
 == Changelog ==
+
+= 0.3.2 =
+* Spôsoby dopravy Packeta: voľba „Len pre správcu (skúška)“ – v pokladni ich vidí len prihlásený správca obchodu, zákazníci nie (bezpečné skúšanie na živom obchode).
 
 = 0.3.1 =
 * Dobierka pre J-Fakturáciu podľa nastavenia J-Dopravy (jedna definícia). Odinštalovanie zmaže nastavenia s kľúčom Packety.
