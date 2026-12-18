@@ -166,17 +166,24 @@ function jhelp_tab_guides() {
 function jhelp_tab_roadmap() {
 	$labels = array( 'done' => 'hotovo', 'now' => 'prebieha', 'next' => 'plánované' );
 	$steps  = jhelp_roadmap();
+	$count  = array( 'done' => 0, 'now' => 0, 'next' => 0 );
+	foreach ( $steps as $s ) {
+		if ( isset( $count[ $s['state'] ] ) ) {
+			$count[ $s['state'] ]++;
+		}
+	}
 	?>
 	<div class="jhelp-intro">
 		<h2>Plán vývoja</h2>
-		<p>Etapy, v ktorých Jupiter vzniká – od základu cez faktúry až po sklad. Každá etapa sa najprv otestuje na skúšobnom webe a až potom vydá.</p>
+		<p>Etapy, v ktorých Jupiter vzniká – od základu cez faktúry až po sklad a účtovníctvo. Každá etapa sa najprv otestuje na skúšobnom webe a až potom vydá.</p>
+		<p class="jhelp-ms-sum"><span class="is-done">Hotovo: <?php echo (int) $count['done']; ?></span> <span class="is-now">Prebieha: <?php echo (int) $count['now']; ?></span> <span class="is-next">Plánované: <?php echo (int) $count['next']; ?></span><?php if ( $count['now'] || $count['next'] ) : ?> · <a href="#jhelp-ms-current">Prejsť na rozpracované a plánované</a><?php endif; ?></p>
 	</div>
 	<ol class="jhelp-ms">
-		<?php foreach ( $steps as $i => $s ) : ?>
-			<li class="is-<?php echo esc_attr( $s['state'] ); ?>">
+		<?php $anchor = false; foreach ( $steps as $i => $s ) : $here = ! $anchor && 'done' !== $s['state']; $anchor = $anchor || $here; ?>
+			<li class="is-<?php echo esc_attr( $s['state'] ); ?>"<?php echo $here ? ' id="jhelp-ms-current"' : ''; ?>>
 				<span class="jhelp-ms-dot" aria-hidden="true"><?php echo (int) $i + 1; ?></span>
 				<div class="jhelp-ms-card">
-					<header><span class="jhelp-ms-n"><?php echo (int) $i + 1; ?>. etapa</span><h3><?php echo esc_html( $s['title'] ); ?></h3><span class="jhelp-ms-when"><?php echo esc_html( $labels[ $s['state'] ] ); ?></span></header>
+					<header><span class="jhelp-ms-n"><?php echo (int) $i + 1; ?>. etapa</span><h3><?php echo esc_html( $s['title'] ); ?></h3><span class="jhelp-ms-when"><?php echo esc_html( $labels[ $s['state'] ] . ( empty( $s['when'] ) ? '' : ' · ' . $s['when'] ) ); ?></span></header>
 					<ul>
 						<?php foreach ( $s['points'] as $pt ) : ?><li><?php echo esc_html( $pt ); ?></li><?php endforeach; ?>
 					</ul>
