@@ -557,6 +557,7 @@ function jinv_render_received_form( $id ) {
 			<?php endif; ?>
 		</p>
 		<?php jinv_render_payments_box( $r, $back ); ?>
+		<?php if ( function_exists( 'jinv_render_efa_received_box' ) ) { jinv_render_efa_received_box( $r ); } ?>
 	<?php endif; ?>
 	<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="jinv-panel jinv-rform">
 		<?php wp_nonce_field( 'jinv_received_save' ); ?>

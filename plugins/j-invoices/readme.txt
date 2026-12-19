@@ -4,7 +4,7 @@ Tags: woocommerce, faktúry, faktúra, slovensko, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.13.0
+Stable tag: 0.14.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,10 +19,18 @@ Faktúry pre slovenské e-shopy na WooCommerce. Súčasť rodiny doplnkov Jupite
 * Prehľad faktúr s filtrom, stav vystavená / uhradená / po splatnosti / stornovaná, tlačový náhľad.
 
 * E-faktúra: pripojenie k digitálnemu poštárovi cez SAPI-SK (predvolene Verteco), test spojenia a overenie príjemcu v sieti Peppol.
+* Príjem e-faktúr: prijaté e-faktúry a dobropisy sa samy zapíšu do prijatých faktúr (dodávateľ, VS, sumy, položky, PDF a originál XML).
 
-Pripravuje sa: príjem e-faktúr do prijatých faktúr a odosielanie faktúr a dobropisov ako e-faktúra (Peppol BIS 3.0).
+Pripravuje sa: odosielanie faktúr a dobropisov ako e-faktúra (Peppol BIS 3.0).
 
 == Changelog ==
+
+= 0.14.0 =
+* Príjem e-faktúr: prijaté e-faktúry (Peppol BIS 3.0 – faktúra aj dobropis) sa stiahnu od digitálneho poštára a zapíšu do Prijatých faktúr – číslo, dátumy, splatnosť, VS, IBAN, suma, položky, poznámka; dobropis so zápornou sumou.
+* K faktúre sa uloží PDF (originál dodávateľa vložený v XML, inak zobrazenie od poskytovateľa) a originál XML (archív účtovného dokladu); XML sa dá stiahnuť z detailu faktúry.
+* Dodávateľ sa spáruje podľa IČO alebo názvu, neznámy sa založí v adresári (IČO, DIČ, IČ DPH, adresa, IBAN, e-mail). Úhrada sa spáruje s bankou podľa VS a sumy ako pri iných prijatých faktúrach.
+* Príjem: tlačidlo Prijať e-faktúry teraz, automaticky každých 30 minút a voliteľne okamžite cez webhook (overenie podpisu HMAC, obsah sa vždy načíta cez API). Ten istý doklad sa nezapíše dvakrát; prevzatý doklad sa u poskytovateľa potvrdí.
+* Detail prijatej e-faktúry: odosielateľ v sieti Peppol, položky, základ a DPH.
 
 = 0.13.0 =
 * Nová stránka J-Fakturácia → E-faktúra: digitálny poštár (Verteco alebo iný poskytovateľ so SAPI-SK), testovacie a ostré prostredie, Client ID a tajný kľúč (uložený zašifrovaný), Peppol ID firmy (navrhne sa z DIČ).

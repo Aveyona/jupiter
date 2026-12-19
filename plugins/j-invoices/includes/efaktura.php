@@ -54,6 +54,13 @@ function jinv_efa_cfg() {
 		'last_ok'     => 0,
 		'last_msg'    => '',
 		'company'     => '',       // názov firmy u poskytovateľa (z posledného testu)
+		'company_id'  => '',       // ID firmy u poskytovateľa (portálové API – webhook)
+		'receive_auto' => 1,       // automatický príjem e-faktúr (každých 30 minút + webhook)
+		'last_receive' => '',
+		'receive_msg'  => '',
+		'receive_err'  => 0,
+		'wh_secret'    => '',      // podpisový kľúč webhooku (zašifrovaný)
+		'wh_url'       => '',
 	), is_array( $c ) ? $c : array() );
 }
 
@@ -273,7 +280,8 @@ function jinv_efa_test() {
 				}
 			}
 			if ( $found ) {
-				$c['company'] = sanitize_text_field( (string) ( $found['legalName'] ?? $found['name'] ?? '' ) );
+				$c['company']    = sanitize_text_field( (string) ( $found['legalName'] ?? $found['name'] ?? '' ) );
+				$c['company_id'] = sanitize_text_field( (string) ( $found['id'] ?? '' ) );
 				$lines[]      = array( 'ok', 'Firma ' . ( $c['company'] ?: $c['participant'] ) . ' je u poskytovateľa aktívna' . ( isset( $found['status'] ) ? ' (stav: ' . sanitize_text_field( (string) $found['status'] ) . ')' : '' ) . '.' );
 			} elseif ( '' === $c['participant'] ) {
 				$lines[] = array( 'warn', 'Nie je zadané Peppol ID firmy.' );
@@ -484,10 +492,11 @@ function jinv_render_efaktura() {
 		</form>
 	<?php endif; ?>
 
+	<?php if ( function_exists( 'jinv_render_efa_receive' ) ) { jinv_render_efa_receive(); } ?>
+
 	<div class="jinv-panel">
 		<h2>Čo sa pripravuje</h2>
 		<ul style="list-style:disc;padding-left:20px">
-			<li><strong>Príjem e-faktúr</strong> – prijaté e-faktúry sa samy zapíšu do Prijatých faktúr (dodávateľ, VS, sumy, položky), originál XML sa archivuje a úhrada sa spáruje s bankou.</li>
 			<li><strong>Odosielanie</strong> – faktúry a dobropisy firmám ako e-faktúra (Peppol BIS 3.0) s potvrdením o doručení; pre platiteľov DPH.</li>
 		</ul>
 	</div>
