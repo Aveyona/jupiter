@@ -207,12 +207,19 @@ function jdp_customer_box( $order, $plain = false ) {
 	echo '</section>';
 }
 
-add_action( 'woocommerce_email_after_order_table', function ( $order, $sent_to_admin, $plain, $email = null ) {
-	if ( $email && 'jdp_shipped' === $email->id ) {
+// 0.3.3: argumenty sú nepovinné – niektoré šablóny a doplnky volajú tento háčik len s 2 argumentmi (pád pokladne 17.–18. 12. 2026).
+add_action( 'woocommerce_email_after_order_table', function ( $order = null, $sent_to_admin = false, $plain = false, $email = null ) {
+	if ( ! $order instanceof WC_Order ) {
+		return;
+	}
+	if ( is_object( $email ) && isset( $email->id ) && 'jdp_shipped' === $email->id ) {
 		return; // e-mail „Objednávka odoslaná“ má sledovanie a miesto vyššie
 	}
 	jdp_customer_box( $order, $plain );
 }, 15, 4 );
-add_action( 'woocommerce_order_details_after_order_table', function ( $order ) {
+add_action( 'woocommerce_order_details_after_order_table', function ( $order = null ) {
+	if ( ! $order instanceof WC_Order ) {
+		return;
+	}
 	jdp_customer_box( $order );
 } );
