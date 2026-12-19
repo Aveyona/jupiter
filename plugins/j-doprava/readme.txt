@@ -4,7 +4,7 @@ Tags: woocommerce, shipping, packeta, zasilkovna, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.3.3
+Stable tag: 0.4.0
 License: GPLv2 or later
 
 Doprava pre WooCommerce: Packeta – výdajné miesta a Z-BOXy, doručenie na adresu, podanie zásielok, štítky a sledovanie. Súčasť rodiny Jupiter.
@@ -25,6 +25,10 @@ Doprava pre WooCommerce: Packeta – výdajné miesta a Z-BOXy, doručenie na ad
 Pripravuje sa: výplaty dobierok a ich párovanie s bankou, ďalší prepravcovia.
 
 == Changelog ==
+
+= 0.4.0 =
+* Spôsoby dopravy Packeta: „Cena pre balík“ podľa triedy dopravy (napr. veľké albumy) – ak je v košíku taký produkt, platí cena balíka.
+* Spôsoby dopravy Packeta: vlastný „Poplatok za dobierku“ – pri dobierke s touto dopravou nahradí poplatok obchodu (napr. Packeta 1,30 €, pošta 1,20 €).
 
 = 0.3.3 =
 * Oprava: pád pokladne po odoslaní objednávky (ArgumentCountError v e-maile), keď iný doplnok alebo šablóna volá háčik woocommerce_email_after_order_table len s 2 argumentmi. Objednávka sa vytvorila, ale zákazník videl chybu.

@@ -33,6 +33,9 @@ add_action( 'woocommerce_shipping_init', function () {
 				'title'     => array( 'title' => 'Názov v košíku', 'type' => 'text', 'default' => $this->method_title ),
 				'cost'      => array( 'title' => 'Cena (€)', 'type' => 'price', 'default' => $this->default_cost(), 'placeholder' => '0,00' ),
 				'free_from' => array( 'title' => 'Zadarmo od sumy objednávky (€)', 'type' => 'price', 'default' => '', 'placeholder' => 'nikdy', 'description' => 'Suma tovaru v košíku (po zľavách) – prázdne = doprava sa vždy platí.', 'desc_tip' => true ),
+				'cost_parcel'  => array( 'title' => 'Cena pre balík (€)', 'type' => 'price', 'default' => '', 'placeholder' => 'ako Cena', 'description' => 'Použije sa, keď je v košíku aspoň jeden produkt s triedou dopravy nižšie (napr. veľké albumy). Prázdne = vždy platí Cena.', 'desc_tip' => true ),
+				'parcel_class' => array( 'title' => 'Trieda dopravy pre balík', 'type' => 'select', 'default' => '', 'options' => $this->class_options() ),
+				'cod_fee'      => array( 'title' => 'Poplatok za dobierku (€)', 'type' => 'price', 'default' => '', 'placeholder' => 'podľa obchodu', 'description' => 'Pri platbe na dobierku s týmto spôsobom dopravy nahradí poplatok za dobierku v košíku. Prázdne = poplatok podľa nastavenia obchodu.', 'desc_tip' => true ),
 				'max_kg'    => array( 'title' => 'Maximálna hmotnosť (kg)', 'type' => 'number', 'default' => $this->max_kg, 'custom_attributes' => array( 'step' => '0.1', 'min' => '0' ) ),
 				'admin_only' => array( 'title' => 'Len pre správcu (skúška)', 'type' => 'checkbox', 'label' => 'Zobraziť v pokladni len prihlásenému správcovi obchodu – zákazníci tento spôsob dopravy neuvidia', 'default' => 'no' ),
 			);
@@ -40,6 +43,32 @@ add_action( 'woocommerce_shipping_init', function () {
 
 		protected function default_cost() {
 			return '';
+		}
+
+		/** Triedy dopravy WooCommerce pre výber balíka. */
+		protected function class_options() {
+			$o = array( '' => '— žiadna (bez ceny pre balík) —' );
+			if ( function_exists( 'WC' ) && WC()->shipping() ) {
+				foreach ( (array) WC()->shipping()->get_shipping_classes() as $c ) {
+					$o[ $c->slug ] = $c->name;
+				}
+			}
+			return $o;
+		}
+
+		/** Je v balíku zásielky produkt s triedou dopravy „balík“? (0.4.0) */
+		protected function has_parcel_item( $package ) {
+			$cls = (string) $this->get_option( 'parcel_class', '' );
+			if ( '' === $cls ) {
+				return false;
+			}
+			foreach ( (array) ( $package['contents'] ?? array() ) as $item ) {
+				$p = $item['data'] ?? null;
+				if ( $p instanceof WC_Product && $cls === $p->get_shipping_class() ) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		public function is_available( $package ) {
@@ -58,7 +87,11 @@ add_action( 'woocommerce_shipping_init', function () {
 		}
 
 		public function calculate_shipping( $package = array() ) {
-			$cost = (float) wc_format_decimal( $this->get_option( 'cost', 0 ) );
+			$cost   = (float) wc_format_decimal( $this->get_option( 'cost', 0 ) );
+			$parcel = (string) $this->get_option( 'cost_parcel', '' );
+			if ( '' !== $parcel && $this->has_parcel_item( $package ) ) {
+				$cost = (float) wc_format_decimal( $parcel );
+			}
 			$free = $this->get_option( 'free_from', '' );
 			if ( '' !== $free && null !== $free ) {
 				$sum = 0.0;
@@ -133,3 +166,53 @@ function jdp_cart_needs_point() {
 	}
 	return false;
 }
+
+/**
+ * Poplatok za dobierku podľa spôsobu dopravy Packeta (0.4.0): ak má vybraný spôsob vyplnený „Poplatok za dobierku“
+ * a platba je dobierka (nastavenie Dobierka – platobné metódy), poplatok „Dobierka“ v košíku sa nastaví na túto sumu
+ * (existujúci poplatok obchodu s názvom Dobierka sa nahradí, inak sa pridá).
+ */
+function jdp_cart_cod_fee() {
+	if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+		return null;
+	}
+	$pay = (string) WC()->session->get( 'chosen_payment_method' );
+	if ( '' === $pay || ! in_array( $pay, array_map( 'trim', explode( ',', (string) jdp_opt( 'cod_methods' ) ) ), true ) ) {
+		return null;
+	}
+	foreach ( (array) WC()->session->get( 'chosen_shipping_methods' ) as $rate_id ) {
+		$parts = explode( ':', (string) $rate_id );
+		if ( 2 !== count( $parts ) || 0 !== strpos( $parts[0], 'jdp_packeta_' ) ) {
+			continue;
+		}
+		$m = WC_Shipping_Zones::get_shipping_method( (int) $parts[1] );
+		if ( $m && '' !== (string) $m->get_option( 'cod_fee', '' ) ) {
+			return (float) wc_format_decimal( $m->get_option( 'cod_fee' ) );
+		}
+	}
+	return null;
+}
+
+add_action( 'woocommerce_cart_calculate_fees', function ( $cart ) {
+	$fee = jdp_cart_cod_fee();
+	if ( null === $fee ) {
+		return;
+	}
+	$api   = $cart->fees_api();
+	$new   = array();
+	$found = false;
+	foreach ( $api->get_fees() as $id => $f ) {
+		if ( 'dobierka' === $id || 'Dobierka' === $f->name ) {
+			$found = true;
+			if ( $fee > 0 ) {
+				$new[] = array( 'id' => $f->id, 'name' => $f->name, 'amount' => $fee, 'taxable' => $f->taxable, 'tax_class' => $f->tax_class );
+			}
+			continue;
+		}
+		$new[] = (array) $f;
+	}
+	if ( ! $found && $fee > 0 ) {
+		$new[] = array( 'name' => 'Dobierka', 'amount' => $fee, 'taxable' => false );
+	}
+	$api->set_fees( $new );
+}, 50 );
