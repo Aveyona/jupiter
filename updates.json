@@ -9,11 +9,11 @@
       "notes": "Plán vývoja podľa skutočného stavu: hotové etapy s dátumom, rozpracované nasadenie a plánované funkcie, súhrn počtu etáp. Aktuálne popisy J-Fakturácie, J-Pošty a J-Skladu v prehľade."
     },
     "j-invoices": {
-      "version": "0.13.0",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.13.0/j-invoices-v0.13.0.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.13.0",
+      "version": "0.14.0",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.14.0/j-invoices-v0.14.0.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.14.0",
       "published": "2026-12-19",
-      "notes": "E-faktúra: pripojenie k digitálnemu poštárovi cez SAPI-SK (Verteco), test spojenia a overenie príjemcu v sieti Peppol."
+      "notes": "Príjem e-faktúr: prijaté e-faktúry a dobropisy sa samy zapíšu do Prijatých faktúr (dodávateľ, VS, sumy, položky, PDF a originál XML), automaticky aj cez webhook."
     },
     "j-emails": {
       "version": "0.5.4",
