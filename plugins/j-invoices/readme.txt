@@ -4,7 +4,7 @@ Tags: woocommerce, faktúry, faktúra, slovensko, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.12.5
+Stable tag: 0.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,9 +18,17 @@ Faktúry pre slovenské e-shopy na WooCommerce. Súčasť rodiny doplnkov Jupite
 * Údaje dodávateľa a odberateľa sa uložia ako snímka – neskoršia zmena nastavení vystavené faktúry nemení.
 * Prehľad faktúr s filtrom, stav vystavená / uhradená / po splatnosti / stornovaná, tlačový náhľad.
 
-Pripravuje sa: PDF s QR kódom PAY by square, odoslanie zákazníkovi e-mailom po potvrdení, ručné faktúry, dobropisy, prijaté faktúry, export pre účtovníka.
+* E-faktúra: pripojenie k digitálnemu poštárovi cez SAPI-SK (predvolene Verteco), test spojenia a overenie príjemcu v sieti Peppol.
+
+Pripravuje sa: príjem e-faktúr do prijatých faktúr a odosielanie faktúr a dobropisov ako e-faktúra (Peppol BIS 3.0).
 
 == Changelog ==
+
+= 0.13.0 =
+* Nová stránka J-Fakturácia → E-faktúra: digitálny poštár (Verteco alebo iný poskytovateľ so SAPI-SK), testovacie a ostré prostredie, Client ID a tajný kľúč (uložený zašifrovaný), Peppol ID firmy (navrhne sa z DIČ).
+* Tlačidlo Uložiť a otestovať spojenie: prihlásenie SAPI-SK (OAuth2), overenie kľúča, nájdenie firmy u poskytovateľa a jej dohľadateľnosť v sieti Peppol.
+* Overenie príjemcu: či firma (DIČ, IČ DPH alebo Peppol ID) prijíma e-faktúry.
+* Odinštalovanie zmaže aj tajný kľúč digitálneho poštára.
 
 = 0.12.5 =
 * Produkt → Všeobecné: „Účtovať ako službu“ – položka na faktúre je služba (J-Účtovníctvo tržba 602), aj keď produkt nie je virtuálny a posiela sa.

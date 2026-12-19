@@ -83,3 +83,5 @@
 .jinv-bank-act .jinv-cand { margin: 0 4px 4px 0; max-width: 100%; white-space: normal; height: auto; line-height: 1.4; padding: 2px 8px; }
 .jinv-bank-form { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; }
 .jinv-bank-form input { width: 150px; }
+.jinv-efa-test { margin: 6px 0 10px; }
+.jinv-efa-test li { margin: 2px 0; }

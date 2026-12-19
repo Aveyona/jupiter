@@ -24,7 +24,7 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 
 /** Adresa stránky J-Fakturácie; 'tab' => received|settings vyberie samostatnú stránku. */
 function jinv_admin_url( $args = array() ) {
-	$pages = array( 'received' => 'j-invoices-received', 'settings' => 'j-invoices-settings', 'partners' => 'j-invoices-partners', 'bank' => 'j-invoices-bank' );
+	$pages = array( 'received' => 'j-invoices-received', 'settings' => 'j-invoices-settings', 'partners' => 'j-invoices-partners', 'bank' => 'j-invoices-bank', 'efaktura' => 'j-invoices-efaktura' );
 	$page  = 'j-invoices';
 	if ( isset( $args['tab'] ) ) {
 		$page = isset( $pages[ $args['tab'] ] ) ? $pages[ $args['tab'] ] : 'j-invoices';
@@ -117,8 +117,8 @@ function jinv_render_admin( $tab = 'issued' ) {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) {
 		return;
 	}
-	$tab    = in_array( $tab, array( 'issued', 'received', 'settings', 'partners', 'bank' ), true ) ? $tab : 'issued';
-	$titles = array( 'issued' => 'Vydané faktúry', 'received' => 'Prijaté faktúry', 'settings' => 'Nastavenia', 'partners' => 'Dodávatelia', 'bank' => 'Banka' );
+	$tab    = in_array( $tab, array( 'issued', 'received', 'settings', 'partners', 'bank', 'efaktura' ), true ) ? $tab : 'issued';
+	$titles = array( 'issued' => 'Vydané faktúry', 'received' => 'Prijaté faktúry', 'settings' => 'Nastavenia', 'partners' => 'Dodávatelia', 'bank' => 'Banka', 'efaktura' => 'E-faktúra' );
 	$view = isset( $_GET['view'] ) ? (int) $_GET['view'] : 0; // phpcs:ignore
 	$msgs = array(
 		'created'   => 'Doklad je vystavený.',
@@ -143,13 +143,17 @@ function jinv_render_admin( $tab = 'issued' ) {
 		'bignore'   => 'Pohyb je označený ako ignorovaný.',
 		'bunpair'   => 'Spárovanie je zrušené.',
 		'bunignore' => 'Pohyb je späť na spárovanie.',
+		'efasaved'  => 'Nastavenia e-faktúry sú uložené.',
+		'efaok'     => 'Spojenie s digitálnym poštárom je v poriadku.',
+		'efaerr'    => 'Spojenie s digitálnym poštárom sa nepodarilo overiť – podrobnosti nižšie.',
+		'efaoff'    => 'Digitálny poštár je odpojený, tajný kľúč je zmazaný.',
 		'payerr'    => 'Úhradu sa nepodarilo zapísať.' . ( ( $e3 = get_transient( 'jinv_err_' . get_current_user_id() ) ) ? ' ' . $e3 : '' ),
 	);
 	$msg  = isset( $_GET['jinv_msg'] ) ? sanitize_key( $_GET['jinv_msg'] ) : ''; // phpcs:ignore
 	?>
 	<div class="wrap jinv">
 		<h1><?php echo esc_html( $titles[ $tab ] ); ?> <span class="jinv-ver">J-Fakturácia v<?php echo esc_html( JINV_VERSION ); ?></span></h1>
-		<?php if ( isset( $msgs[ $msg ] ) ) : ?><div class="notice notice-<?php echo in_array( $msg, array( 'err', 'senderr', 'payerr' ), true ) ? 'error' : 'success'; ?> is-dismissible"><p><?php echo esc_html( $msgs[ $msg ] ); ?></p></div><?php endif; ?>
+		<?php if ( isset( $msgs[ $msg ] ) ) : ?><div class="notice notice-<?php echo in_array( $msg, array( 'err', 'senderr', 'payerr', 'efaerr' ), true ) ? 'error' : 'success'; ?> is-dismissible"><p><?php echo esc_html( $msgs[ $msg ] ); ?></p></div><?php endif; ?>
 		<?php if ( isset( $_GET['saved'] ) ) : // phpcs:ignore ?><div class="notice notice-success is-dismissible"><p>Nastavenia sú uložené.</p></div><?php endif; ?>
 		<?php
 		if ( 'settings' === $tab ) {
@@ -160,6 +164,8 @@ function jinv_render_admin( $tab = 'issued' ) {
 			jinv_render_partners();
 		} elseif ( 'bank' === $tab ) {
 			jinv_render_bank();
+		} elseif ( 'efaktura' === $tab ) {
+			jinv_render_efaktura();
 		} elseif ( $view ) {
 			jinv_render_view( $view );
 		} else {
