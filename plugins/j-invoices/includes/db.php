@@ -10,13 +10,35 @@ function jinv_table( $name = '' ) {
 	return $wpdb->prefix . 'j_invoices' . ( $name ? '_' . $name : '' );
 }
 
+/**
+ * DB 6 (viac firiem): stĺpec company a jedinečný kľúč číselného radu po firmách.
+ * Starý kľúč kind_year_seq treba zrušiť pred dbDelta (dbDelta nevie zmeniť stĺpce existujúceho kľúča).
+ */
+function jinv_upgrade_6_pre() {
+	global $wpdb;
+	$t = jinv_table();
+	if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) ) !== $t ) {
+		return;
+	}
+	$cols = (array) $wpdb->get_col( "SHOW COLUMNS FROM $t", 0 ); // phpcs:ignore
+	if ( ! in_array( 'company', $cols, true ) ) {
+		$wpdb->query( "ALTER TABLE $t ADD COLUMN company smallint(5) unsigned NOT NULL DEFAULT 1 AFTER id" ); // phpcs:ignore
+	}
+	$idx = (array) $wpdb->get_col( "SHOW INDEX FROM $t", 2 ); // phpcs:ignore
+	if ( in_array( 'kind_year_seq', $idx, true ) ) {
+		$wpdb->query( "ALTER TABLE $t DROP INDEX kind_year_seq" ); // phpcs:ignore
+	}
+}
+
 function jinv_install() {
 	global $wpdb;
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	jinv_upgrade_6_pre();
 	$t = jinv_table();
 	$c = $wpdb->get_charset_collate();
 	dbDelta( "CREATE TABLE $t (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  company smallint(5) unsigned NOT NULL DEFAULT 1,
   kind varchar(20) NOT NULL DEFAULT 'issued',
   number varchar(40) NOT NULL DEFAULT '',
   year smallint(5) unsigned NOT NULL DEFAULT 0,
@@ -39,7 +61,8 @@ function jinv_install() {
   paid_at datetime NULL DEFAULT NULL,
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
-  UNIQUE KEY kind_year_seq (kind,year,seq),
+  UNIQUE KEY company_kind_year_seq (company,kind,year,seq),
+  KEY company_kind_date (company,kind,issue_date),
   KEY order_id (order_id),
   KEY source (source),
   KEY issue_date (issue_date),
@@ -73,6 +96,7 @@ function jinv_install() {
 	// Pohyby na bankových účtoch (Fio API, import výpisu).
 	dbDelta( 'CREATE TABLE ' . jinv_table( 'banktx' ) . " (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  company smallint(5) unsigned NOT NULL DEFAULT 1,
   account_id varchar(20) NOT NULL DEFAULT '',
   ext_id varchar(64) NOT NULL DEFAULT '',
   tx_date date NOT NULL,
@@ -94,6 +118,7 @@ function jinv_install() {
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY account_ext (account_id,ext_id),
+  KEY company_status (company,status),
   KEY status (status),
   KEY vs (vs),
   KEY tx_date (tx_date)
@@ -148,7 +173,7 @@ function jinv_update( $id, array $fields ) {
 function jinv_list( $args = array() ) {
 	global $wpdb;
 	$a     = wp_parse_args( $args, array( 'kind' => 'issued', 'year' => 0, 'status' => '', 's' => '', 'limit' => 50, 'offset' => 0 ) );
-	$where = array( $wpdb->prepare( 'kind = %s', $a['kind'] ) );
+	$where = array( $wpdb->prepare( 'kind = %s', $a['kind'] ) . jinv_company_sql() );
 	if ( $a['year'] ) {
 		$where[] = $wpdb->prepare( 'year = %d', $a['year'] );
 	}

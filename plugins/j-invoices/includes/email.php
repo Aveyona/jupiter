@@ -59,6 +59,10 @@ function jinv_send_doc( $id, $to = '', $reminder = false ) {
 	if ( ! $inv ) {
 		return new WP_Error( 'jinv_none', 'Doklad neexistuje.' );
 	}
+	// Text e-mailu, logo a nastavenia firmy, ktorej doklad patrí.
+	if ( isset( $inv['company'] ) && (int) $inv['company'] !== jinv_company() ) {
+		return jinv_company_run( (int) $inv['company'], fn() => jinv_send_doc( $inv, $to, $reminder ) );
+	}
 	$to = $to ? $to : $inv['customer_email'];
 	if ( ! is_email( $to ) ) {
 		return new WP_Error( 'jinv_mail', 'Doklad nemá platný e-mail zákazníka.' );

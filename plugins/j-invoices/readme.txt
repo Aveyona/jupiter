@@ -4,7 +4,7 @@ Tags: woocommerce, faktúry, faktúra, slovensko, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.14.0
+Stable tag: 0.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,13 @@ Faktúry pre slovenské e-shopy na WooCommerce. Súčasť rodiny doplnkov Jupite
 Pripravuje sa: odosielanie faktúr a dobropisov ako e-faktúra (Peppol BIS 3.0).
 
 == Changelog ==
+
+= 0.15.0 =
+* Viac firiem v jednom Jupiteri (napr. s. r. o. a živnosť): nová stránka Firmy (pridanie, druh – s. r. o. / živnosť / iná organizácia, vypnutie), prepínač firmy hore na stránkach J-Fakturácie.
+* Doklady ostávajú v tých istých tabuľkách – pribudol stĺpec firma s indexmi (firma + druh + dátum; číselný rad je jedinečný v rámci firmy). Doterajšie doklady a pohyby patria firme 1, nič sa nepresúva.
+* Každá firma má vlastné údaje dodávateľa, logo, číselné rady, nastavenia e-mailov, bankové účty a pripojenie e-faktúry (jedna adresa webhooku, firmu určí podpis). Adresár dodávateľov je spoločný, súčty v ňom sú za vybranú firmu.
+* Objednávky e-shopu fakturuje zvolená firma e-shopu (predvolene firma 1); doklady k jednej objednávke zostávajú v jednej firme. Náhľad, PDF, e-mail a úhrada dokladu sa vždy robia za firmu dokladu.
+* Webhook e-faktúry si pri zapnutí sám zistí ID firmy u poskytovateľa (netreba znova testovať spojenie).
 
 = 0.14.0 =
 * Príjem e-faktúr: prijaté e-faktúry (Peppol BIS 3.0 – faktúra aj dobropis) sa stiahnu od digitálneho poštára a zapíšu do Prijatých faktúr – číslo, dátumy, splatnosť, VS, IBAN, suma, položky, poznámka; dobropis so zápornou sumou.

@@ -3,7 +3,7 @@
  * Plugin Name:       J-Fakturácia
  * Plugin URI:        https://github.com/Aveyona/jupiter
  * Description:       Doklady pre WooCommerce: faktúry, zálohové faktúry a dobropisy z objednávok (PDF s QR PAY by square, e-mail, Môj účet), prijaté faktúry, dodávatelia, banka Fio s párovaním úhrad, export a Pohoda, prechod z Woo Faktura a e-faktúra cez digitálneho poštára (Peppol, SAPI-SK). Súčasť rodiny Jupiter.
- * Version:           0.14.0
+ * Version:           0.15.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Requires Plugins:  woocommerce
@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'JINV_VERSION', '0.14.0' );
-define( 'JINV_DB_VERSION', 5 );
+define( 'JINV_VERSION', '0.15.0' );
+define( 'JINV_DB_VERSION', 6 );
 define( 'JINV_FILE', __FILE__ );
 define( 'JINV_DIR', plugin_dir_path( __FILE__ ) );
 define( 'JINV_URL', plugin_dir_url( __FILE__ ) );
@@ -51,6 +51,7 @@ require_once JINV_DIR . 'includes/received.php';
 require_once JINV_DIR . 'includes/payments.php';
 require_once JINV_DIR . 'includes/partners.php';
 require_once JINV_DIR . 'includes/bank.php';
+require_once JINV_DIR . 'includes/companies.php';
 require_once JINV_DIR . 'includes/efaktura.php';
 require_once JINV_DIR . 'includes/efaktura-receive.php';
 

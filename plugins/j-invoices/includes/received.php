@@ -165,8 +165,9 @@ add_action( 'admin_post_jinv_received_save', function () {
 	} else {
 		$year = (int) substr( $issue, 0, 4 );
 		for ( $try = 0; $try < 5; $try++ ) {
-			$seq = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(seq) FROM ' . jinv_table() . " WHERE kind = 'received' AND year = %d", $year ) ); // phpcs:ignore
+			$seq = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(seq) FROM ' . jinv_table() . " WHERE kind = 'received' AND year = %d" . jinv_company_sql(), $year ) ); // phpcs:ignore
 			$ok  = $wpdb->insert( jinv_table(), $row + array(
+				'company'    => jinv_company(),
 				'kind'       => 'received',
 				'year'       => $year,
 				'seq'        => $seq,
@@ -207,7 +208,7 @@ function jinv_received_create( array $a ) {
 	global $wpdb;
 	$ref = (string) ( $a['ref'] ?? '' );
 	if ( '' !== $ref ) {
-		$ex = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . jinv_table() . " WHERE kind = 'received' AND data LIKE %s", '%' . $wpdb->esc_like( '"ref":' . wp_json_encode( $ref ) ) . '%' ) ); // phpcs:ignore
+		$ex = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . jinv_table() . " WHERE kind = 'received'" . jinv_company_sql() . ' AND data LIKE %s', '%' . $wpdb->esc_like( '"ref":' . wp_json_encode( $ref ) ) . '%' ) ); // phpcs:ignore
 		if ( $ex ) {
 			return new WP_Error( 'jinv_dup', 'Faktúra je už prevzatá.', $ex );
 		}
@@ -228,7 +229,7 @@ function jinv_received_create( array $a ) {
 	}
 	$num = trim( sanitize_text_field( (string) ( $a['number'] ?? '' ) ) );
 	if ( '' !== $num && $pid ) {
-		$ex = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . jinv_table() . " WHERE kind = 'received' AND partner_id = %d AND number = %s", $pid, $num ) ); // phpcs:ignore
+		$ex = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . jinv_table() . " WHERE kind = 'received'" . jinv_company_sql() . ' AND partner_id = %d AND number = %s', $pid, $num ) ); // phpcs:ignore
 		if ( $ex ) {
 			return new WP_Error( 'jinv_dup', 'Faktúra ' . $num . ' od tohto dodávateľa už existuje.', $ex );
 		}
@@ -256,8 +257,9 @@ function jinv_received_create( array $a ) {
 	$year = (int) substr( $issue, 0, 4 );
 	$id   = 0;
 	for ( $try = 0; $try < 5 && ! $id; $try++ ) {
-		$seq = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(seq) FROM ' . jinv_table() . " WHERE kind = 'received' AND year = %d", $year ) ); // phpcs:ignore
+		$seq = 1 + (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(seq) FROM ' . jinv_table() . " WHERE kind = 'received' AND year = %d" . jinv_company_sql(), $year ) ); // phpcs:ignore
 		if ( $wpdb->insert( jinv_table(), array(
+			'company'       => jinv_company(),
 			'kind'          => 'received',
 			'number'        => '' !== $num ? $num : 'PF' . $year . '-' . $seq,
 			'year'          => $year,
@@ -449,7 +451,7 @@ function jinv_render_received() {
 	$q    = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore
 	$f    = isset( $_GET['f'] ) ? sanitize_key( $_GET['f'] ) : ''; // phpcs:ignore
 	$t    = jinv_table();
-	$where = array( "kind = 'received'" );
+	$where = array( "kind = 'received'" . jinv_company_sql() );
 	if ( $year ) {
 		$where[] = $wpdb->prepare( 'year = %d', $year );
 	}
@@ -467,7 +469,7 @@ function jinv_render_received() {
 	}
 	$rows = $wpdb->get_results( "SELECT * FROM $t WHERE " . implode( ' AND ', $where ) . ' ORDER BY issue_date DESC, id DESC LIMIT 300', ARRAY_A ); // phpcs:ignore
 	$p    = jinv_table( 'payments' );
-	$open = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) n, COALESCE(SUM(i.total - COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = i.id), 0)),0) s, SUM(i.due_date < %s) o, SUM(i.due_date BETWEEN %s AND %s) w FROM $t i WHERE i.kind = 'received' AND i.status = 'issued'", $today, $today, gmdate( 'Y-m-d', strtotime( $today . ' +7 days' ) ) ), ARRAY_A ); // phpcs:ignore
+	$open = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) n, COALESCE(SUM(i.total - COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = i.id), 0)),0) s, SUM(i.due_date < %s) o, SUM(i.due_date BETWEEN %s AND %s) w FROM $t i WHERE i.kind = 'received' AND i.status = 'issued'" . jinv_company_sql( null, 'i.' ), $today, $today, gmdate( 'Y-m-d', strtotime( $today . ' +7 days' ) ) ), ARRAY_A ); // phpcs:ignore
 	$tabs = array( '' => 'Všetky', 'open' => 'Neuhradené', 'overdue' => 'Po splatnosti', 'paid' => 'Uhradené' );
 	?>
 	<div class="jinv-cards">

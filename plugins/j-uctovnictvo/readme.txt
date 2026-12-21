@@ -4,7 +4,7 @@ Tags: woocommerce, accounting, double-entry, slovakia, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.9.3
+Stable tag: 0.10.0
 License: GPLv2 or later
 
 Podvojné účtovníctvo pre slovenské s. r. o. Súčasť rodiny Jupiter.
@@ -32,6 +32,9 @@ Pripravuje sa: DPH (pri registrácii).
 Program nenahrádza odborné posúdenie – pred podaním účtovnej závierky a daňového priznania odporúčame kontrolu účtovníkom.
 
 == Changelog ==
+
+= 0.10.0 =
+* Pri viacerých firmách v J-Fakturácii účtuje len doklady, úhrady, bankové pohyby a účty svojej firmy (predvolene firma 1 – s. r. o.). Doklady živnosti sa do podvojného účtovníctva nedostanú.
 
 = 0.8.0 =
 * Nová stránka Daňové priznanie: DPPO a účtovná závierka Úč MÚJ ako súbory XML na portál Finančnej správy (štruktúra overená kontrolou elektronického formulára DPPOv25).

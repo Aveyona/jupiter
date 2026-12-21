@@ -149,7 +149,7 @@ function jinv_partner_stats( $pid ) {
 			SUM(i.status = 'issued' AND i.due_date < %s) AS overdue_n,
 			COALESCE(SUM(CASE WHEN i.status <> 'cancelled' AND i.year = %d THEN i.total END), 0) AS year_sum,
 			MAX(i.issue_date) AS last_date
-		FROM $t i WHERE i.partner_id = %d AND i.kind = 'received'",
+		FROM $t i WHERE i.partner_id = %d AND i.kind = 'received'" . jinv_company_sql( null, 'i.' ),
 		current_time( 'Y-m-d' ),
 		(int) current_time( 'Y' ),
 		$pid
@@ -299,15 +299,16 @@ function jinv_render_partners() {
 	$i    = jinv_table();
 	$p    = jinv_table( 'payments' );
 	$w    = $wpdb->prepare( 'p.active = %d', $arch ? 0 : 1 );
+	$cq   = 'AND company = ' . (int) jinv_company();
 	if ( '' !== $q ) {
 		$like = '%' . $wpdb->esc_like( $q ) . '%';
 		$w   .= $wpdb->prepare( ' AND (p.name LIKE %s OR p.ico LIKE %s OR p.dic LIKE %s OR p.email LIKE %s OR p.city LIKE %s)', $like, $like, $like, $like, $like );
 	}
 	$rows = $wpdb->get_results( "SELECT p.*,
-		(SELECT COUNT(*) FROM $i WHERE partner_id = p.id AND kind = 'received') AS docs,
-		(SELECT COALESCE(SUM(x.total - COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = x.id), 0)), 0) FROM $i x WHERE x.partner_id = p.id AND x.kind = 'received' AND x.status = 'issued') AS open_sum,
-		(SELECT COUNT(*) FROM $i WHERE partner_id = p.id AND kind = 'received' AND status = 'issued' AND due_date < CURDATE()) AS overdue,
-		(SELECT MAX(issue_date) FROM $i WHERE partner_id = p.id AND kind = 'received') AS last_date
+		(SELECT COUNT(*) FROM $i WHERE partner_id = p.id AND kind = 'received' $cq) AS docs,
+		(SELECT COALESCE(SUM(x.total - COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = x.id), 0)), 0) FROM $i x WHERE x.partner_id = p.id AND x.kind = 'received' AND x.status = 'issued' $cq) AS open_sum,
+		(SELECT COUNT(*) FROM $i WHERE partner_id = p.id AND kind = 'received' AND status = 'issued' AND due_date < CURDATE() $cq) AS overdue,
+		(SELECT MAX(issue_date) FROM $i WHERE partner_id = p.id AND kind = 'received' $cq) AS last_date
 		FROM $t p WHERE $w ORDER BY p.name LIMIT 500", ARRAY_A ); // phpcs:ignore
 	?>
 	<p>
@@ -398,7 +399,7 @@ function jinv_render_partner_detail( $id ) {
 		return;
 	}
 	$s    = jinv_partner_stats( $id );
-	$docs = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . jinv_table() . " WHERE partner_id = %d AND kind = 'received' ORDER BY issue_date DESC, id DESC LIMIT 100", $id ), ARRAY_A ); // phpcs:ignore
+	$docs = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . jinv_table() . " WHERE partner_id = %d AND kind = 'received'" . jinv_company_sql() . " ORDER BY issue_date DESC, id DESC LIMIT 100", $id ), ARRAY_A ); // phpcs:ignore
 	$addr = trim( $p['street'] . ', ' . trim( $p['zip'] . ' ' . $p['city'] ), ', ' );
 	?>
 	<h2 class="jinv-partner-h"><?php echo esc_html( $p['name'] ); ?><?php echo (int) $p['active'] ? '' : ' <span class="jinv-st jinv-st-cancelled">archivovaný</span>'; ?></h2>

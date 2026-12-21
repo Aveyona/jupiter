@@ -82,6 +82,18 @@ function jinv_bank_save_accounts( array $a ) {
 	update_option( 'jinv_bank_accounts', $a, false );
 }
 
+/** Firma, ktorej patrí bankový účet (predvolene 1). */
+function jinv_bank_account_company( $id ) {
+	$a = jinv_bank_account( $id );
+	return (int) ( $a['company'] ?? 1 ) ?: 1;
+}
+
+/** Účty aktívnej firmy. */
+function jinv_bank_accounts_company( $company = null ) {
+	$company = null === $company ? jinv_company() : (int) $company;
+	return array_filter( jinv_bank_accounts(), fn( $a ) => (int) ( $a['company'] ?? 1 ) === $company );
+}
+
 function jinv_bank_account( $id ) {
 	$a = jinv_bank_accounts();
 	return isset( $a[ $id ] ) ? $a[ $id ] : null;
@@ -110,14 +122,18 @@ function jinv_bank_new_where() {
 	return (string) apply_filters( 'jinv_bank_new_where', "status = 'new'" );
 }
 
-function jinv_bank_unmatched_count() {
+/** Počet pohybov na spárovanie – všetkých firiem ($company = 0) alebo jednej. */
+function jinv_bank_unmatched_count( $company = 0 ) {
 	global $wpdb;
 	$n = get_transient( 'jinv_bank_unmatched' );
-	if ( false === $n ) {
-		$n = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . jinv_table( 'banktx' ) . ' WHERE ' . jinv_bank_new_where() ); // phpcs:ignore
+	if ( ! is_array( $n ) ) {
+		$n = array();
+		foreach ( (array) $wpdb->get_results( 'SELECT company, COUNT(*) n FROM ' . jinv_table( 'banktx' ) . ' WHERE ' . jinv_bank_new_where() . ' GROUP BY company', ARRAY_A ) as $r ) { // phpcs:ignore
+			$n[ (int) $r['company'] ] = (int) $r['n'];
+		}
 		set_transient( 'jinv_bank_unmatched', $n, 2 * MINUTE_IN_SECONDS );
 	}
-	return (int) $n;
+	return $company ? (int) ( $n[ (int) $company ] ?? 0 ) : (int) array_sum( $n );
 }
 
 /** Uloženie pohybu (raz). $t: ext_id, date, amount, currency, vs, ks, ss, counter_account, counter_name, message, type. Vráti ID nového pohybu alebo 0, ak už existuje. */
@@ -128,6 +144,7 @@ function jinv_bank_store( $account_id, array $t ) {
 		return 0;
 	}
 	$ok = $wpdb->insert( $tbl, array(
+		'company'         => jinv_bank_account_company( $account_id ),
 		'account_id'      => $account_id,
 		'ext_id'          => mb_substr( (string) $t['ext_id'], 0, 64 ),
 		'tx_date'         => $t['date'],
@@ -332,7 +349,7 @@ function jinv_bank_candidates( array $tx, $limit = 5 ) {
 	// príjem s vydanou / zálohovou faktúrou alebo s dobropisom od dodávateľa (prijatá faktúra so zápornou sumou).
 	$kinds = (float) $tx['amount'] > 0 ? "(i.kind IN ('issued','proforma') OR (i.kind = 'received' AND i.total < 0))" : "i.kind IN ('received','creditnote')";
 	$rest  = "(ABS(i.total) - ABS(COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = i.id), 0)))";
-	$where = array( $kinds, "i.status = 'issued'", $wpdb->prepare( 'i.currency = %s', ! empty( $tx['currency'] ) ? $tx['currency'] : 'EUR' ) );
+	$where = array( $kinds, "i.status = 'issued'", $wpdb->prepare( 'i.currency = %s', ! empty( $tx['currency'] ) ? $tx['currency'] : 'EUR' ), 'i.company = ' . (int) ( $tx['company'] ?? 1 ) );
 	$or    = array();
 	if ( '' !== $tx['vs'] ) {
 		$or[] = $wpdb->prepare( "TRIM(LEADING '0' FROM i.vs) = %s", $tx['vs'] );
@@ -544,7 +561,7 @@ add_action( 'admin_post_jinv_bank_account', function () {
 	$all = jinv_bank_accounts();
 	if ( ! $id || ! isset( $all[ $id ] ) ) {
 		$id         = 'a' . substr( md5( uniqid( '', true ) ), 0, 6 );
-		$all[ $id ] = array( 'type' => 'fio', 'created' => current_time( 'mysql' ) );
+		$all[ $id ] = array( 'type' => 'fio', 'created' => current_time( 'mysql' ), 'company' => jinv_company() );
 	}
 	if ( ! empty( $in['remove'] ) ) {
 		unset( $all[ $id ] );
@@ -651,7 +668,7 @@ add_action( 'admin_post_jinv_bank_tx', function () {
 			$dig  = ltrim( preg_replace( '/\D/', '', $num ), '0' );
 			// Podľa VS len ak zadanie obsahuje číslice (inak by text bez čísla našiel doklad s prázdnym VS).
 			$vsq  = '' !== $dig ? $wpdb->prepare( " OR TRIM(LEADING '0' FROM vs) = %s", $dig ) : '';
-			$doc  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . jinv_table() . " WHERE $kind AND status <> 'cancelled' AND (number = %s$vsq) ORDER BY id DESC LIMIT 1", $num ) ); // phpcs:ignore
+			$doc  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . jinv_table() .  " WHERE $kind AND company = " . (int) ( $tx['company'] ?? 1 ) . " AND status <> 'cancelled' AND (number = %s$vsq) ORDER BY id DESC LIMIT 1", $num ) ); // phpcs:ignore
 			if ( ! $doc && $tx && (float) $tx['amount'] > 0 ) {
 				$o = jinv_bank_order_by_number( trim( $in['number'] ) );
 				$r = $o ? jinv_bank_pair_order( $id, $o->get_id() ) : new WP_Error( 'jinv_bank', 'Doklad ani objednávka „' . sanitize_text_field( $in['number'] ) . '“ sa nenašli.' );
@@ -681,9 +698,9 @@ add_action( 'admin_post_jinv_bank_tx', function () {
 function jinv_render_bank() {
 	global $wpdb;
 	$view = isset( $_GET['view'] ) ? sanitize_key( $_GET['view'] ) : ''; // phpcs:ignore
-	$accs = jinv_bank_accounts();
+	$accs = jinv_bank_accounts_company();
 	if ( ! $view ) {
-		$view = $accs ? ( jinv_bank_unmatched_count() ? 'new' : 'all' ) : 'accounts';
+		$view = $accs ? ( jinv_bank_unmatched_count( jinv_company() ) ? 'new' : 'all' ) : 'accounts';
 	}
 	$msg = get_transient( 'jinv_bank_msg_' . get_current_user_id() );
 	if ( $msg ) {
@@ -691,7 +708,7 @@ function jinv_render_bank() {
 		$err = isset( $_GET['jinv_msg'] ) && 'berr' === $_GET['jinv_msg']; // phpcs:ignore
 		echo '<div class="notice notice-' . ( $err ? 'error' : 'info' ) . ' is-dismissible"><p>' . esc_html( $msg ) . '</p></div>';
 	}
-	$n    = jinv_bank_unmatched_count();
+	$n    = jinv_bank_unmatched_count( jinv_company() );
 	$tabs = array( 'new' => 'Na spárovanie' . ( $n ? ' (' . $n . ')' : '' ), 'all' => 'Pohyby', 'accounts' => 'Účty' );
 	?>
 	<div class="jinv-bank-top">
@@ -719,7 +736,7 @@ function jinv_render_bank() {
 		return;
 	}
 	$q     = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore
-	$where = array( 'new' === $view ? jinv_bank_new_where() : '1=1' );
+	$where = array( 'new' === $view ? jinv_bank_new_where() : '1=1', 'company = ' . (int) jinv_company() );
 	if ( '' !== $q ) {
 		$like    = '%' . $wpdb->esc_like( $q ) . '%';
 		$where[] = $wpdb->prepare( '(vs LIKE %s OR counter_name LIKE %s OR message LIKE %s OR counter_account LIKE %s)', $like, $like, $like, $like );
@@ -822,7 +839,7 @@ function jinv_bank_row_action( array $t, $back ) {
 }
 
 function jinv_render_bank_accounts() {
-	$accs = jinv_bank_accounts();
+	$accs = jinv_bank_accounts_company();
 	$edit = isset( $_GET['acc'] ) ? sanitize_key( $_GET['acc'] ) : ''; // phpcs:ignore
 	$list = $accs;
 	if ( ! $accs || 'new' === $edit ) {

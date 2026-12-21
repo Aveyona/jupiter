@@ -105,7 +105,7 @@ function juc_overdue_docs( $received = false ) {
 	$p    = jinv_table( 'payments' );
 	$kind = $received ? "kind = 'received'" : "kind = 'issued'";
 	$cod  = $received ? '' : $wpdb->prepare( ' AND data NOT LIKE %s AND data NOT LIKE %s', '%"pay_code":"cod"%', '%"pay_code":"jetpack_custom_gateway"%' );
-	$row  = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) n, COALESCE(SUM(i.total - COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = i.id),0)),0) s FROM " . jinv_table() . " i WHERE $kind AND status = 'issued' AND due_date < %s$cod", current_time( 'Y-m-d' ) ), ARRAY_A ); // phpcs:ignore
+	$row  = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) n, COALESCE(SUM(i.total - COALESCE((SELECT SUM(amount) FROM $p WHERE doc_id = i.id),0)),0) s FROM " . jinv_table() .  " i WHERE $kind AND status = 'issued' AND due_date < %s$cod" . juc_co( 'i.' ), current_time( 'Y-m-d' ) ), ARRAY_A ); // phpcs:ignore
 	return array( round( (float) $row['s'], 2 ), (int) $row['n'] );
 }
 
@@ -175,7 +175,7 @@ function juc_bank_recon( $date ) {
 		return $out;
 	}
 	$map = (array) juc_opt( 'bank_map' );
-	foreach ( jinv_bank_accounts() as $id => $a ) {
+	foreach ( juc_bank_accounts() as $id => $a ) {
 		if ( empty( $map[ $id ] ) ) {
 			continue;
 		}

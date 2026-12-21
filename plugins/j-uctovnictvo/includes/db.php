@@ -11,6 +11,33 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Firma v J-Fakturácii, ktorej účtovníctvo J-Účtovníctvo vedie (predvolene 1). Doklady, pohyby a účty iných firiem
+ * (napr. živnosti s daňovou evidenciou) sa do podvojného účtovníctva nedostanú.
+ */
+function juc_company() {
+	$c = (int) get_option( 'juc_company', 1 );
+	return $c > 0 ? $c : 1;
+}
+
+/** Podmienka na firmu pre tabuľky J-Fakturácie (" AND x.company = 1"); prázdna pri J-Fakturácii bez viacerých firiem. */
+function juc_co( $alias = '' ) {
+	return function_exists( 'jinv_company' ) && (int) get_option( 'jinv_db_version' ) >= 6 ? ' AND ' . $alias . 'company = ' . juc_company() : '';
+}
+
+/** Úhrady J-Fakturácie len k dokladom firmy účtovníctva. */
+function juc_co_pay( $alias = '' ) {
+	return '' === juc_co() ? '' : ' AND ' . $alias . 'doc_id IN (SELECT id FROM ' . jinv_table() . ' WHERE company = ' . juc_company() . ')';
+}
+
+/** Bankové účty firmy účtovníctva. */
+function juc_bank_accounts() {
+	if ( ! function_exists( 'jinv_bank_accounts' ) ) {
+		return array();
+	}
+	return array_filter( jinv_bank_accounts(), fn( $a ) => (int) ( $a['company'] ?? 1 ) === juc_company() );
+}
+
 function juc_t( $name ) {
 	global $wpdb;
 	return $wpdb->prefix . 'juc_' . $name;
@@ -151,4 +178,28 @@ function juc_install() {
   KEY status (status)
 ) $c;" );
 	update_option( 'juc_db_version', JUC_DB_VERSION, false );
+}
+
+/**
+ * Stránky a automatika J-Účtovníctva pracujú s firmou účtovníctva aj pri volaniach J-Fakturácie
+ * (nastavenia dodávateľa, číslovanie, úhrady) – bez ohľadu na prepínač firiem v J-Fakturácii.
+ */
+add_action( 'admin_init', function () {
+	// phpcs:ignore WordPress.Security.NonceVerification
+	$ours = ( isset( $_GET['page'] ) && 0 === strpos( sanitize_key( $_GET['page'] ), 'j-uctovnictvo' ) ) || ( isset( $_REQUEST['action'] ) && 0 === strpos( sanitize_key( $_REQUEST['action'] ), 'juc_' ) );
+	if ( function_exists( 'jinv_company_push' ) && $ours ) {
+		jinv_company_push( juc_company() );
+	}
+}, 2 );
+foreach ( array( 'juc_autopost', 'juc_issues_daily' ) as $juc_hook ) {
+	add_action( $juc_hook, function () {
+		if ( function_exists( 'jinv_company_push' ) ) {
+			jinv_company_push( juc_company() );
+		}
+	}, 1 );
+	add_action( $juc_hook, function () {
+		if ( function_exists( 'jinv_company_pop' ) ) {
+			jinv_company_pop();
+		}
+	}, PHP_INT_MAX );
 }

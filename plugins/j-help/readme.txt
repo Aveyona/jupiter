@@ -4,7 +4,7 @@ Tags: woocommerce, dokumentácia, jupiter
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.13.0
+Stable tag: 1.14.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,6 +15,9 @@ Dokumentácia doplnkov Jupiter pre WooCommerce priamo v administrácii.
 J-Pomocník je súčasť rodiny doplnkov Jupiter pre slovenské e-shopy na WooCommerce. Zobrazí prehľad doplnkov Jupiter (verzia, stav), návody a plán vývoja. Všetky doplnky Jupiter umiestni v menu administrácie spolu hneď pod položku Marketing.
 
 == Changelog ==
+
+= 1.14.0 =
+* Plán vývoja: hotový príjem e-faktúr (J-Fakturácia 0.13 – 0.14), prebieha podpora viacerých firiem (s. r. o. a živnosť).
 
 = 1.13.0 =
 * Plán vývoja aktualizovaný podľa skutočného stavu: hotové etapy s dátumom (do 17. 12. 2026), rozpracované nasadenie a plánované funkcie po doplnkoch.
