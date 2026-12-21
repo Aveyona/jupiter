@@ -255,7 +255,7 @@ function juc_vat7a_month( $ym ) {
 	}
 	$from = $ym . '-01';
 	$to   = gmdate( 'Y-m-t', strtotime( $from ) );
-	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . jinv_table() . " WHERE kind = 'received' AND status <> 'cancelled' AND COALESCE(NULLIF(supply_date,'0000-00-00'), issue_date) BETWEEN %s AND %s ORDER BY issue_date, id", $from, $to ), ARRAY_A ); // phpcs:ignore
+	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . jinv_table() . " WHERE kind = 'received' AND status <> 'cancelled' AND COALESCE(NULLIF(supply_date,'0000-00-00'), issue_date) BETWEEN %s AND %s" . juc_co() . ' ORDER BY issue_date, id', $from, $to ), ARRAY_A ); // phpcs:ignore
 	$out  = array( 'base' => 0, 'tax' => 0, 'docs' => array() );
 	foreach ( $rows as $r ) {
 		$r['data'] = is_array( $r['data'] ?? null ) ? $r['data'] : (array) json_decode( (string) ( $r['data'] ?? '' ), true );
@@ -466,7 +466,7 @@ function juc_build_payment( array $p, array $d, $acc = '' ) {
 }
 
 function juc_bank_connected() {
-	return function_exists( 'jinv_bank_accounts' ) && (bool) array_filter( jinv_bank_accounts(), fn( $a ) => ! empty( $a['token'] ) || ! empty( $a['last_sync'] ) );
+	return function_exists( 'jinv_bank_accounts' ) && (bool) array_filter( juc_bank_accounts(), fn( $a ) => ! empty( $a['token'] ) || ! empty( $a['last_sync'] ) );
 }
 
 /**
@@ -482,7 +482,7 @@ function juc_bank_payment_keep( array $p ) {
 	}
 	if ( null === $first ) {
 		global $wpdb;
-		$first = function_exists( 'jinv_table' ) ? (string) $wpdb->get_var( 'SELECT MIN(tx_date) FROM ' . jinv_table( 'banktx' ) ) : ''; // phpcs:ignore
+		$first = function_exists( 'jinv_table' ) ? (string) $wpdb->get_var( 'SELECT MIN(tx_date) FROM ' . jinv_table( 'banktx' ) . ' WHERE 1=1' . juc_co() ) : ''; // phpcs:ignore
 	}
 	return '' === $first || (string) $p['pay_date'] < $first;
 }
@@ -731,13 +731,13 @@ function juc_autopost_fetch( $type, $where, $limit ) {
 	$limit = max( 1, (int) $limit );
 	switch ( $type ) {
 		case 'pay':
-			$sql = $wpdb->prepare( 'SELECT x.* FROM ' . jinv_table( 'payments' ) . " x WHERE x.source <> 'bank' AND x.pay_date >= %s AND $where ORDER BY x.id LIMIT %d", $start, $limit ); // phpcs:ignore
+			$sql = $wpdb->prepare( 'SELECT x.* FROM ' . jinv_table( 'payments' ) . " x WHERE x.source <> 'bank' AND x.pay_date >= %s AND $where" . juc_co_pay( 'x.' ) . " ORDER BY x.id LIMIT %d", $start, $limit ); // phpcs:ignore
 			break;
 		case 'tx':
-			$sql = $wpdb->prepare( 'SELECT x.* FROM ' . jinv_table( 'banktx' ) . " x WHERE x.tx_date >= %s AND $where ORDER BY x.id LIMIT %d", $start, $limit ); // phpcs:ignore
+			$sql = $wpdb->prepare( 'SELECT x.* FROM ' . jinv_table( 'banktx' ) . " x WHERE x.tx_date >= %s AND $where" . juc_co( 'x.' ) . " ORDER BY x.id LIMIT %d", $start, $limit ); // phpcs:ignore
 			break;
 		case 'doc':
-			$sql = $wpdb->prepare( 'SELECT x.* FROM ' . jinv_table() . " x WHERE x.kind IN ('issued','creditnote','received') AND x.issue_date >= %s AND $where ORDER BY x.id LIMIT %d", $start, $limit ); // phpcs:ignore
+			$sql = $wpdb->prepare( 'SELECT x.* FROM ' . jinv_table() . " x WHERE x.kind IN ('issued','creditnote','received') AND x.issue_date >= %s AND $where" . juc_co( 'x.' ) . " ORDER BY x.id LIMIT %d", $start, $limit ); // phpcs:ignore
 			break;
 		case 'jsk':
 			$sql = $wpdb->prepare( 'SELECT x.id FROM ' . jsk_t( 'docs' ) . " x WHERE x.type IN ('receipt','issue','inventory') AND x.status IN ('posted','cancelled') AND x.doc_date >= %s AND $where ORDER BY x.id LIMIT %d", $start, $limit ); // phpcs:ignore
@@ -1029,7 +1029,7 @@ add_action( 'jinv_payment_deleted', function ( $payment_id, $doc_id = 0 ) {
 	juc_autopost_mark_doc( $doc_id );
 	if ( function_exists( 'jinv_table' ) ) {
 		$like = array( juc_acc_opt( 'acc_customers', '311' ) . '%', juc_acc_opt( 'acc_suppliers', '321' ) . '%', juc_acc_opt( 'acc_adv_recv', '324' ) . '%' );
-		$txs  = $wpdb->get_col( $wpdb->prepare( 'SELECT e.source_id FROM ' . juc_t( 'entries' ) . ' e JOIN ' . jinv_table( 'banktx' ) . " t ON t.id = e.source_id WHERE e.source = 'bank' AND e.source_type = 'tx' AND e.status = 'posted' AND e.source_hash <> 'manual' AND t.status <> 'matched' AND EXISTS (SELECT 1 FROM " . juc_t( 'lines' ) . ' l WHERE l.entry_id = e.id AND (l.d LIKE %s OR l.md LIKE %s OR l.d LIKE %s))', $like[0], $like[1], $like[2] ) ); // phpcs:ignore
+		$txs  = $wpdb->get_col( $wpdb->prepare( 'SELECT e.source_id FROM ' . juc_t( 'entries' ) . ' e JOIN ' . jinv_table( 'banktx' ) . " t ON t.id = e.source_id WHERE e.source = 'bank' AND e.source_type = 'tx' AND e.status = 'posted' AND e.source_hash <> 'manual' AND t.status <> 'matched'" . juc_co( 't.' ) . " AND EXISTS (SELECT 1 FROM " . juc_t( 'lines' ) . ' l WHERE l.entry_id = e.id AND (l.d LIKE %s OR l.md LIKE %s OR l.d LIKE %s))', $like[0], $like[1], $like[2] ) ); // phpcs:ignore
 		foreach ( (array) $txs as $tx ) {
 			juc_autopost_mark( 'tx', (int) $tx );
 		}
@@ -1116,7 +1116,7 @@ function juc_queue_bank() {
 		return array();
 	}
 	$e = juc_t( 'entries' );
-	return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT t.* FROM ' . jinv_table( 'banktx' ) . " t WHERE t.tx_date >= %s AND NOT EXISTS (SELECT 1 FROM $e e WHERE e.source = 'bank' AND e.source_type = 'tx' AND e.source_id = t.id AND e.status = 'posted') ORDER BY t.tx_date, t.id LIMIT 300", $st ), ARRAY_A ); // phpcs:ignore
+	return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT t.* FROM ' . jinv_table( 'banktx' ) . " t WHERE t.tx_date >= %s" . juc_co( 't.' ) . " AND NOT EXISTS (SELECT 1 FROM $e e WHERE e.source = 'bank' AND e.source_type = 'tx' AND e.source_id = t.id AND e.status = 'posted') ORDER BY t.tx_date, t.id LIMIT 300", $st ), ARRAY_A ); // phpcs:ignore
 }
 
 /**
@@ -1130,7 +1130,7 @@ function juc_queue_payments() {
 		return array();
 	}
 	$e = juc_t( 'entries' );
-	return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT p.*, d.number doc_number, d.kind doc_kind, d.customer_name FROM ' . jinv_table( 'payments' ) . ' p JOIN ' . jinv_table() . " d ON d.id = p.doc_id WHERE p.source <> 'bank' AND p.pay_date >= %s AND p.method NOT IN ('bank','cash','card','cod') AND d.status <> 'cancelled' AND NOT EXISTS (SELECT 1 FROM $e e WHERE e.source = 'jinv' AND e.source_type = 'payment' AND e.source_id = p.id AND e.status = 'posted') ORDER BY p.pay_date, p.id LIMIT 300", $st ), ARRAY_A ); // phpcs:ignore
+	return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT p.*, d.number doc_number, d.kind doc_kind, d.customer_name FROM ' . jinv_table( 'payments' ) . ' p JOIN ' . jinv_table() . " d ON d.id = p.doc_id WHERE p.source <> 'bank' AND p.pay_date >= %s AND p.method NOT IN ('bank','cash','card','cod') AND d.status <> 'cancelled'" . juc_co( 'd.' ) . " AND NOT EXISTS (SELECT 1 FROM $e e WHERE e.source = 'jinv' AND e.source_type = 'payment' AND e.source_id = p.id AND e.status = 'posted') ORDER BY p.pay_date, p.id LIMIT 300", $st ), ARRAY_A ); // phpcs:ignore
 }
 
 /** Počet položiek „Na zaúčtovanie“ (v menu na každej stránke administrácie) – uložený na 5 minút. */

@@ -225,7 +225,27 @@ function jhelp_roadmap() {
 			),
 		),
 
+		array(
+			'title'  => 'E-faktúra – príjem cez digitálneho poštára (J-Fakturácia 0.13 – 0.14)',
+			'state'  => 'done',
+			'when'   => '19. 12. 2026',
+			'points' => array(
+				'Pripojenie k poštárovi Verteco (bezplatný príjem, API SAPI-SK): kľúče zašifrované, test spojenia, vyhľadanie príjemcu v sieti Peppol.',
+				'Prijaté e-faktúry a dobropisy sa samy zapíšu do Prijatých faktúr: dodávateľ, VS, IBAN, sumy, položky, PDF a originál XML; automaticky každých 30 minút aj okamžite cez webhook.',
+				'Ostrá prevádzka pre Aveyona, s. r. o. (Peppol ID 0245:2121039162) pripravená na povinnú e-faktúru od 1. 1. 2027.',
+			),
+		),
+
 		// ---------- Prebieha ----------
+		array(
+			'title'  => 'Viac firiem v Jupiteri (s. r. o. a živnosť)',
+			'state'  => 'now',
+			'points' => array(
+				'J-Fakturácia 0.15: prepínač firiem, vlastné údaje dodávateľa, číselné rady, banka a e-faktúra pre každú firmu; doklady v tých istých tabuľkách so stĺpcom firma.',
+				'J-Účtovníctvo 0.10 účtuje len doklady svojej firmy (s. r. o.).',
+				'Ďalej: živnosť v poštárovi Verteco (príjem e-faktúr), daňová evidencia živnosti (príjmy a výdavky, podklady k DP FO typ B), firma v J-Objednávkach, J-Platbách a J-Pošte.',
+			),
+		),
 		array(
 			'title'  => 'Prvé ostré nasadenie Jupitera popri Woo Faktura',
 			'state'  => 'now',
@@ -247,7 +267,7 @@ function jhelp_roadmap() {
 				'Výplaty zo Stripe a dobierok Packety v prehľade a ich párovanie s pohybom v banke.',
 				'Import výpisov iných bánk (Tatra banka, SLSP, VÚB, ČSOB) zo súboru camt.053 / CSV, keď nemáte Fio.',
 				'Vyčítanie údajov z PDF prijatej faktúry pomocou umelej inteligencie.',
-				'Elektronické faktúry (e-faktúra) pre povinnú výmenu faktúr medzi firmami.',
+				'E-faktúra – odosielanie vydaných faktúr cez poštára (pre platiteľov DPH a keď ho bude treba).',
 			),
 		),
 		array(

@@ -65,7 +65,7 @@ function jinv_number_seq( $number ) {
 
 function jinv_number_taken( $kind, $year, $seq, $number ) {
 	global $wpdb;
-	return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . jinv_table() . ' WHERE kind = %s AND ( ( year = %d AND seq = %d ) OR number = %s ) LIMIT 1', $kind, $year, $seq, $number ) ); // phpcs:ignore
+	return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . jinv_table() . ' WHERE kind = %s' . jinv_company_sql() . ' AND ( ( year = %d AND seq = %d ) OR number = %s ) LIMIT 1', $kind, $year, $seq, $number ) ); // phpcs:ignore
 }
 
 /** Formát čísla pre druh dokladu (vlastný rad). */
@@ -95,7 +95,7 @@ function jinv_next_number( $kind, $o, $year, $try = 0 ) {
 		}
 	}
 	// Vlastný ročný rad: len natívne doklady s malým poradím (prevzaté a „podľa objednávky“ majú veľké čísla).
-	$max = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(seq) FROM ' . jinv_table() . " WHERE kind = %s AND source = '' AND year = %d AND seq < 1000000", $kind, $year ) ); // phpcs:ignore
+	$max = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(seq) FROM ' . jinv_table() . " WHERE kind = %s AND source = '' AND year = %d AND seq < 1000000" . jinv_company_sql(), $kind, $year ) ); // phpcs:ignore
 	$seq = $max + 1;
 	// Pokračovanie v rade (napr. podľa počítadla Woo Faktury) – len v roku, keď bolo číslo zadané.
 	$start = (int) jinv_opt( 'next_' . $kind );
@@ -235,7 +235,7 @@ function jinv_create_doc( $order, $kind = 'issued', $opts = array() ) {
 		return new WP_Error( 'jinv_locked', 'K objednávke sa práve vystavuje iný doklad. Skúste to znova o chvíľu.' );
 	}
 	try {
-		return jinv_create_doc_locked( $o, $kind, $opts );
+		return jinv_company_run( jinv_order_company( $o->get_id() ), fn() => jinv_create_doc_locked( $o, $kind, $opts ) );
 	} finally {
 		if ( $locked ) {
 			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
@@ -320,6 +320,7 @@ function jinv_create_doc_locked( WC_Order $o, $kind, $opts ) {
 	for ( $try = 0; $try < 5; $try++ ) {
 		list( $num, $seq ) = jinv_next_number( $kind, $o, $year, $try );
 		$ok = $wpdb->insert( jinv_table(), array(
+			'company'        => jinv_company(),
 			'kind'           => $kind,
 			'number'         => $num,
 			'year'           => $year,
@@ -376,6 +377,11 @@ function jinv_create_doc_locked( WC_Order $o, $kind, $opts ) {
  * Vráti ID (nového) dokladu alebo WP_Error.
  */
 function jinv_regenerate_doc( $id ) {
+	$inv = jinv_get( $id );
+	return $inv ? jinv_company_run( (int) $inv['company'], fn() => jinv_regenerate_doc_run( $id ) ) : new WP_Error( 'jinv_regen', 'Doklad neexistuje.' );
+}
+
+function jinv_regenerate_doc_run( $id ) {
 	global $wpdb;
 	$inv = jinv_get( $id );
 	if ( ! $inv || ! in_array( $inv['kind'], array( 'issued', 'proforma' ), true ) ) {

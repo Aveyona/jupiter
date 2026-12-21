@@ -203,7 +203,7 @@ function juc_close_checks( array $y ) {
 		$real = null;
 		if ( function_exists( 'jinv_bank_accounts' ) && function_exists( 'jinv_bank_balance_at' ) ) {
 			$real = 0.0;
-			foreach ( (array) jinv_bank_accounts() as $bid => $ba ) {
+			foreach ( (array) juc_bank_accounts() as $bid => $ba ) {
 				$real += (float) jinv_bank_balance_at( is_array( $ba ) && ! empty( $ba['id'] ) ? $ba['id'] : $bid, min( $end, current_time( 'Y-m-d' ) ) );
 			}
 		}

@@ -205,6 +205,7 @@ function jinv_wf_process_order( $order_id, $write ) {
 			),
 		);
 		$ok = $wpdb->insert( $t, array(
+			'company'        => jinv_order_company( $o->get_id() ),
 			'kind'           => $kind,
 			'number'         => $number,
 			'year'           => $year,
@@ -317,7 +318,7 @@ add_action( 'admin_post_jinv_wf_settings', function () {
 	if ( $due > 0 && ! empty( $_POST['due'] ) ) { // phpcs:ignore
 		$s['due_days'] = min( 365, $due );
 	}
-	update_option( 'jinv_settings', $s, false );
+	update_option( jinv_settings_key(), $s, false );
 	wp_safe_redirect( admin_url( 'admin.php?page=j-invoices-settings&section=import&step=2&settings_ok=1' ) );
 	exit;
 } );

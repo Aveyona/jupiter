@@ -24,7 +24,7 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 
 /** Adresa stránky J-Fakturácie; 'tab' => received|settings vyberie samostatnú stránku. */
 function jinv_admin_url( $args = array() ) {
-	$pages = array( 'received' => 'j-invoices-received', 'settings' => 'j-invoices-settings', 'partners' => 'j-invoices-partners', 'bank' => 'j-invoices-bank', 'efaktura' => 'j-invoices-efaktura' );
+	$pages = array( 'received' => 'j-invoices-received', 'settings' => 'j-invoices-settings', 'partners' => 'j-invoices-partners', 'bank' => 'j-invoices-bank', 'efaktura' => 'j-invoices-efaktura', 'companies' => 'j-invoices-companies' );
 	$page  = 'j-invoices';
 	if ( isset( $args['tab'] ) ) {
 		$page = isset( $pages[ $args['tab'] ] ) ? $pages[ $args['tab'] ] : 'j-invoices';
@@ -117,8 +117,8 @@ function jinv_render_admin( $tab = 'issued' ) {
 	if ( ! current_user_can( 'manage_woocommerce' ) ) {
 		return;
 	}
-	$tab    = in_array( $tab, array( 'issued', 'received', 'settings', 'partners', 'bank', 'efaktura' ), true ) ? $tab : 'issued';
-	$titles = array( 'issued' => 'Vydané faktúry', 'received' => 'Prijaté faktúry', 'settings' => 'Nastavenia', 'partners' => 'Dodávatelia', 'bank' => 'Banka', 'efaktura' => 'E-faktúra' );
+	$tab    = in_array( $tab, array( 'issued', 'received', 'settings', 'partners', 'bank', 'efaktura', 'companies' ), true ) ? $tab : 'issued';
+	$titles = array( 'issued' => 'Vydané faktúry', 'received' => 'Prijaté faktúry', 'settings' => 'Nastavenia', 'partners' => 'Dodávatelia', 'bank' => 'Banka', 'efaktura' => 'E-faktúra', 'companies' => 'Firmy' );
 	$view = isset( $_GET['view'] ) ? (int) $_GET['view'] : 0; // phpcs:ignore
 	$msgs = array(
 		'created'   => 'Doklad je vystavený.',
@@ -143,6 +143,8 @@ function jinv_render_admin( $tab = 'issued' ) {
 		'bignore'   => 'Pohyb je označený ako ignorovaný.',
 		'bunpair'   => 'Spárovanie je zrušené.',
 		'bunignore' => 'Pohyb je späť na spárovanie.',
+		'csaved'    => 'Firma je uložená.',
+		'cnew'      => 'Firma je pridaná a vybraná – doplňte jej údaje na faktúrach a číslovanie.',
 		'efasaved'  => 'Nastavenia e-faktúry sú uložené.',
 		'efaok'     => 'Spojenie s digitálnym poštárom je v poriadku.',
 		'efaerr'    => 'Spojenie s digitálnym poštárom sa nepodarilo overiť – podrobnosti nižšie.',
@@ -152,7 +154,8 @@ function jinv_render_admin( $tab = 'issued' ) {
 	$msg  = isset( $_GET['jinv_msg'] ) ? sanitize_key( $_GET['jinv_msg'] ) : ''; // phpcs:ignore
 	?>
 	<div class="wrap jinv">
-		<h1><?php echo esc_html( $titles[ $tab ] ); ?> <span class="jinv-ver">J-Fakturácia v<?php echo esc_html( JINV_VERSION ); ?></span></h1>
+		<h1><?php echo esc_html( $titles[ $tab ] ); ?><?php echo jinv_multi_company() && 'companies' !== $tab ? ' <span class="jinv-company-name">· ' . esc_html( jinv_company_name() ) . '</span>' : ''; ?> <span class="jinv-ver">J-Fakturácia v<?php echo esc_html( JINV_VERSION ); ?></span></h1>
+		<?php jinv_render_company_switch(); ?>
 		<?php if ( isset( $msgs[ $msg ] ) ) : ?><div class="notice notice-<?php echo in_array( $msg, array( 'err', 'senderr', 'payerr', 'efaerr' ), true ) ? 'error' : 'success'; ?> is-dismissible"><p><?php echo esc_html( $msgs[ $msg ] ); ?></p></div><?php endif; ?>
 		<?php if ( isset( $_GET['saved'] ) ) : // phpcs:ignore ?><div class="notice notice-success is-dismissible"><p>Nastavenia sú uložené.</p></div><?php endif; ?>
 		<?php
@@ -166,6 +169,8 @@ function jinv_render_admin( $tab = 'issued' ) {
 			jinv_render_bank();
 		} elseif ( 'efaktura' === $tab ) {
 			jinv_render_efaktura();
+		} elseif ( 'companies' === $tab ) {
+			jinv_render_companies();
 		} elseif ( $view ) {
 			jinv_render_view( $view );
 		} else {
@@ -230,7 +235,7 @@ function jinv_render_list() {
 /** Sú v evidencii aj zálohové faktúry alebo dobropisy (napr. po importe)? */
 function jinv_has_other_kinds() {
 	global $wpdb;
-	return (bool) $wpdb->get_var( 'SELECT 1 FROM ' . jinv_table() . " WHERE kind IN ('proforma','creditnote') LIMIT 1" ); // phpcs:ignore
+	return (bool) $wpdb->get_var( 'SELECT 1 FROM ' . jinv_table() . " WHERE kind IN ('proforma','creditnote')" . jinv_company_sql() . ' LIMIT 1' ); // phpcs:ignore
 }
 
 function jinv_render_view( $id ) {

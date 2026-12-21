@@ -40,8 +40,14 @@ function jinv_efa_providers() {
 	) );
 }
 
+/** Kľúč voľby e-faktúry: firma 1 = jinv_efa, ďalšie jinv_efa_c{N}. */
+function jinv_efa_key( $id = null ) {
+	$id = null === $id ? ( function_exists( 'jinv_company' ) ? jinv_company() : 1 ) : (int) $id;
+	return 1 === $id ? 'jinv_efa' : 'jinv_efa_c' . $id;
+}
+
 function jinv_efa_cfg() {
-	$c = get_option( 'jinv_efa', array() );
+	$c = get_option( jinv_efa_key(), array() );
 	return array_merge( array(
 		'provider'    => 'verteco',
 		'mode'        => 'test',   // test = testovacie prostredie (sandbox), live = ostrá sieť Peppol
@@ -65,7 +71,7 @@ function jinv_efa_cfg() {
 }
 
 function jinv_efa_save( array $c ) {
-	update_option( 'jinv_efa', $c, false );
+	update_option( jinv_efa_key(), $c, false );
 }
 
 /** Je e-faktúra nastavená (kľúč aj Peppol ID)? */

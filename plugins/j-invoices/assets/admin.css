@@ -85,3 +85,9 @@
 .jinv-bank-form input { width: 150px; }
 .jinv-efa-test { margin: 6px 0 10px; }
 .jinv-efa-test li { margin: 2px 0; }
+
+/* Viac firiem */
+.jinv-company-name { font-weight: 400; color: #50575e; }
+.jinv-company-switch { margin: 6px 0 12px; }
+.jinv-company-switch label { font-weight: 600; }
+.jinv-company-switch select { margin-left: 6px; min-width: 240px; }

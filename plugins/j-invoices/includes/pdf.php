@@ -115,6 +115,9 @@ function jinv_pdf_lib() {
 
 /** Obsah PDF dokladu (reťazec). Prevzatý doklad z Woo Faktura → pôvodné PDF. */
 function jinv_pdf( array $inv ) {
+	if ( isset( $inv['company'] ) && (int) $inv['company'] !== jinv_company() ) {
+		return jinv_company_run( (int) $inv['company'], fn() => jinv_pdf( $inv ) );
+	}
 	if ( 'woo-faktura' === $inv['source'] && function_exists( 'jinv_wf_file_path' ) ) {
 		$path = jinv_wf_file_path( $inv['file'] );
 		if ( $path ) {
@@ -135,6 +138,9 @@ function jinv_pdf_filename( array $inv ) {
 
 /** Odošle PDF do prehliadača a skončí. */
 function jinv_pdf_send( array $inv, $inline = true ) {
+	if ( isset( $inv['company'] ) && (int) $inv['company'] !== jinv_company() ) {
+		return jinv_company_run( (int) $inv['company'], fn() => jinv_pdf_send( $inv, $inline ) );
+	}
 	$data = jinv_pdf( $inv );
 	nocache_headers();
 	header( 'Content-Type: application/pdf' );

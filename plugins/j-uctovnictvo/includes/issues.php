@@ -145,14 +145,14 @@ function juc_issues_detect() {
 	}
 	if ( function_exists( 'jinv_table' ) && $start ) {
 		// 2) Prijaté faktúry bez PDF.
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, number, customer_name, total, issue_date, data FROM ' . jinv_table() . " WHERE kind = 'received' AND status <> 'cancelled' AND issue_date >= %s", $start ), ARRAY_A ) as $d ) { // phpcs:ignore
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, number, customer_name, total, issue_date, data FROM ' . jinv_table() . " WHERE kind = 'received' AND status <> 'cancelled' AND issue_date >= %s" . juc_co(), $start ), ARRAY_A ) as $d ) { // phpcs:ignore
 			$data = json_decode( (string) $d['data'], true );
 			if ( empty( $data['file'] ) ) {
 				$out[ 'nopdf:' . $d['id'] ] = array( 'kind' => 'missing', 'title' => 'Prijatá faktúra bez PDF: ' . $d['number'] . ' – ' . $d['customer_name'] . ' ' . juc_money( $d['total'] ) . ' €', 'body' => 'K faktúre nie je priložený originál (PDF alebo sken). Doklad musí byť k dispozícii 10 rokov.', 'priority' => 3, 'link_type' => 'doc', 'link_id' => (string) $d['id'] );
 			}
 		}
 		// 3) Faktúry po splatnosti.
-		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, kind, number, customer_name, total, due_date FROM ' . jinv_table() . " WHERE kind IN ('issued','received') AND status NOT IN ('paid','cancelled') AND due_date < %s AND issue_date >= %s", $today, $start ), ARRAY_A ) as $d ) { // phpcs:ignore
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, kind, number, customer_name, total, due_date FROM ' . jinv_table() . " WHERE kind IN ('issued','received') AND status NOT IN ('paid','cancelled') AND due_date < %s AND issue_date >= %s" . juc_co(), $today, $start ), ARRAY_A ) as $d ) { // phpcs:ignore
 			$out[ 'overdue:' . $d['id'] ] = array( 'kind' => 'check', 'title' => ( 'issued' === $d['kind'] ? 'Neuhradená vydaná faktúra ' : 'Neuhradená prijatá faktúra ' ) . $d['number'] . ' – ' . $d['customer_name'] . ' ' . juc_money( $d['total'] ) . ' €, splatná ' . juc_date( $d['due_date'] ), 'body' => 'issued' === $d['kind'] ? 'Pripomenúť odberateľovi alebo spárovať platbu v Banke.' : 'Uhradiť alebo spárovať platbu v Banke.', 'priority' => 1, 'link_type' => 'doc', 'link_id' => (string) $d['id'] );
 		}
 	}
@@ -172,7 +172,7 @@ function juc_issues_detect() {
 	// 4) Banka: zostatok v účtovníctve vs. výpis.
 	if ( function_exists( 'jinv_bank_accounts' ) && function_exists( 'jinv_bank_balance_at' ) ) {
 		$map = (array) juc_opt( 'bank_map' );
-		foreach ( jinv_bank_accounts() as $aid => $a ) {
+		foreach ( juc_bank_accounts() as $aid => $a ) {
 			// Len čítanie: analytický účet banky založí až účtovanie prvého pohybu (juc_bank_account).
 			$acc = (string) ( $map[ $aid ] ?? '' );
 			$y   = juc_year_of( $today );

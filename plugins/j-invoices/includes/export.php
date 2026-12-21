@@ -22,7 +22,7 @@ function jinv_export_rows( $from, $to, array $kinds, $with_wf, $with_cancelled )
 		return array();
 	}
 	$in  = implode( ',', array_fill( 0, count( $kinds ), '%s' ) );
-	$sql = 'SELECT * FROM ' . jinv_table() . " WHERE issue_date BETWEEN %s AND %s AND kind IN ($in)";
+	$sql = 'SELECT * FROM ' . jinv_table() . " WHERE issue_date BETWEEN %s AND %s AND kind IN ($in)" . jinv_company_sql();
 	if ( ! $with_wf ) {
 		$sql .= " AND source = ''";
 	}

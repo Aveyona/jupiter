@@ -41,7 +41,7 @@ function juc_wiz_url( $step ) {
 function juc_wizard_analytics() {
 	$out = array();
 	$i   = 1;
-	foreach ( function_exists( 'jinv_bank_accounts' ) ? jinv_bank_accounts() : array() as $id => $a ) {
+	foreach ( juc_bank_accounts() as $id => $a ) {
 		$out[ '221' . sprintf( '%03d', $i++ ) ] = array( ( $a['name'] ?? 'Bankový účet' ) . ( ! empty( $a['iban'] ) ? ' ' . jinv_iban_format( $a['iban'] ) : '' ), true, 'bank:' . $id );
 	}
 	if ( ! $out ) {
@@ -233,10 +233,10 @@ function juc_wiz_step_6( $w, $s ) {
 	$start = $s['start_date'];
 	echo '<p>Odkiaľ sa budú doklady účtovať automaticky (od ' . esc_html( juc_date( $start ) ) . '):</p><table class="widefat striped juc-table"><tbody>';
 	if ( function_exists( 'jinv_table' ) ) {
-		$n = $wpdb->get_row( $wpdb->prepare( 'SELECT SUM(kind IN (\'issued\',\'creditnote\')) iss, SUM(kind = \'received\') rec FROM ' . jinv_table() . ' WHERE issue_date >= %s AND status <> \'cancelled\'', $start ), ARRAY_A ); // phpcs:ignore
+		$n = $wpdb->get_row( $wpdb->prepare( 'SELECT SUM(kind IN (\'issued\',\'creditnote\')) iss, SUM(kind = \'received\') rec FROM ' . jinv_table() . ' WHERE issue_date >= %s AND status <> \'cancelled\'' . juc_co(), $start ), ARRAY_A ); // phpcs:ignore
 		echo '<tr><th>J-Fakturácia</th><td>✓ vydané faktúry a dobropisy: ' . (int) $n['iss'] . ', prijaté faktúry: ' . (int) $n['rec'] . ' (od začiatku účtovania)</td></tr>';
 		$i = 1;
-		foreach ( function_exists( 'jinv_bank_accounts' ) ? jinv_bank_accounts() : array() as $id => $a ) {
+		foreach ( juc_bank_accounts() as $id => $a ) {
 			$map = (array) $s['bank_map'];
 			$cur = $map[ $id ] ?? '221' . sprintf( '%03d', $i );
 			echo '<tr><th>Banka – ' . esc_html( $a['name'] ?? '' ) . '</th><td>✓ pohyby sa účtujú na účet <input name="bank_map[' . esc_attr( $id ) . ']" value="' . esc_attr( $cur ) . '" style="width:90px"> ' . esc_html( ! empty( $a['iban'] ) ? jinv_iban_format( $a['iban'] ) : '' ) . ( isset( $a['balance'] ) ? ' · zostatok vo Fio ' . esc_html( juc_money( $a['balance'] ) ) . ' €' : '' ) . ( null !== ( $bat = jinv_bank_balance_at( $id, $start ) ) ? ' · <strong>zostatok k ' . esc_html( juc_date( $start ) ) . ': ' . esc_html( juc_money( $bat ) ) . ' €</strong> (počiatočný stav účtu ' . esc_html( $cur ) . ')' : '' ) . '<br><small>Fio vydá cez API pohyby za 90 dní – staršie načítate po odblokovaní histórie v internetbankingu.</small></td></tr>';
@@ -298,14 +298,14 @@ function juc_wizard_checks() {
 	}
 	if ( function_exists( 'jinv_table' ) && $s['start_date'] ) {
 		$st   = $s['start_date'];
-		$open = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE kind = 'received' AND status = 'issued' AND issue_date >= %s", $st ) ); // phpcs:ignore
-		$out[] = array( 'ok', sprintf( 'Doklady od začiatku účtovania: vydané %d, prijaté %d (neuhradené %d)', (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE kind IN ('issued','creditnote') AND issue_date >= %s AND status <> 'cancelled'", $st ) ), (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE kind = 'received' AND issue_date >= %s AND status <> 'cancelled'", $st ) ), $open ) ); // phpcs:ignore
+		$open = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE kind = 'received' AND status = 'issued' AND issue_date >= %s" . juc_co(), $st ) ); // phpcs:ignore
+		$out[] = array( 'ok', sprintf( 'Doklady od začiatku účtovania: vydané %d, prijaté %d (neuhradené %d)', (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE kind IN ('issued','creditnote') AND issue_date >= %s AND status <> 'cancelled'" . juc_co(), $st ) ), (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE kind = 'received' AND issue_date >= %s AND status <> 'cancelled'" . juc_co(), $st ) ), $open ) ); // phpcs:ignore
 		if ( function_exists( 'jinv_bank_tx' ) ) {
-			$nb    = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table( 'banktx' ) . ' WHERE tx_date >= %s', $st ) ); // phpcs:ignore
-			$nn    = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table( 'banktx' ) . " WHERE tx_date >= %s AND status = 'new'", $st ) ); // phpcs:ignore
+			$nb    = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table( 'banktx' ) . ' WHERE tx_date >= %s' . juc_co(), $st ) ); // phpcs:ignore
+			$nn    = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table( 'banktx' ) . " WHERE tx_date >= %s AND status = 'new'" . juc_co(), $st ) ); // phpcs:ignore
 			$out[] = array( $nn ? 'warn' : 'ok', sprintf( 'Pohyby v banke od začiatku: %d, z toho nespárovaných %d – po spustení ich zaúčtujete v „Na zaúčtovanie“ alebo spárujete v J-Fakturácia → Banka.', $nb, $nn ) );
 		}
-		$test = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE issue_date >= %s AND (number LIKE %s OR customer_name LIKE %s)", $st, '%test%', '%test%' ) ); // phpcs:ignore
+		$test = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE issue_date >= %s AND (number LIKE %s OR customer_name LIKE %s)" . juc_co(), $st, '%test%', '%test%' ) ); // phpcs:ignore
 		if ( $test ) {
 			$out[] = array( 'warn', $test . ' dokladov vyzerá ako skúšobné (obsahujú „test“) – pred spustením ich zmažte alebo stornujte.' );
 		}

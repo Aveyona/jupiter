@@ -288,10 +288,11 @@ function jinv_efa_receive_all( $max_pages = 10 ) {
 	if ( ! jinv_efa_ready() ) {
 		return new WP_Error( 'jinv_efa_cfg', 'E-faktúra nie je nastavená.' );
 	}
-	if ( get_transient( 'jinv_efa_lock' ) ) {
+	$lock = 'jinv_efa_lock' . ( 1 === jinv_company() ? '' : '_c' . jinv_company() );
+	if ( get_transient( $lock ) ) {
 		return new WP_Error( 'jinv_efa_lock', 'Príjem práve beží, skúste o chvíľu.' );
 	}
-	set_transient( 'jinv_efa_lock', 1, 5 * MINUTE_IN_SECONDS );
+	set_transient( $lock, 1, 5 * MINUTE_IN_SECONDS );
 	$res    = array( 'new' => 0, 'dup' => 0, 'skip' => 0, 'errors' => array(), 'ids' => array() );
 	$cursor = '';
 	for ( $page = 0; $page < $max_pages; $page++ ) {
@@ -316,7 +317,7 @@ function jinv_efa_receive_all( $max_pages = 10 ) {
 			break;
 		}
 	}
-	delete_transient( 'jinv_efa_lock' );
+	delete_transient( $lock );
 
 	$c                 = jinv_efa_cfg();
 	$c['last_receive'] = current_time( 'mysql' );
@@ -328,9 +329,19 @@ function jinv_efa_receive_all( $max_pages = 10 ) {
 
 /* ---------------------------------------------------------------- Automatika: cron a webhook */
 
+/** Firmy s pripojeným poštárom a automatickým príjmom. */
+function jinv_efa_auto_companies() {
+	$out = array();
+	foreach ( array_keys( jinv_companies( true ) ) as $cid ) {
+		if ( jinv_company_run( $cid, fn() => jinv_efa_ready() && ! empty( jinv_efa_cfg()['receive_auto'] ) ) ) {
+			$out[] = (int) $cid;
+		}
+	}
+	return $out;
+}
+
 add_action( 'init', function () {
-	$c    = jinv_efa_cfg();
-	$want = jinv_efa_ready() && ! empty( $c['receive_auto'] );
+	$want = (bool) jinv_efa_auto_companies();
 	$next = wp_next_scheduled( 'jinv_efa_cron' );
 	if ( $want && ! $next ) {
 		wp_schedule_event( time() + 180, 'jinv_30min', 'jinv_efa_cron' );
@@ -339,7 +350,9 @@ add_action( 'init', function () {
 	}
 } );
 add_action( 'jinv_efa_cron', function () {
-	jinv_efa_receive_all();
+	foreach ( jinv_efa_auto_companies() as $cid ) {
+		jinv_company_run( $cid, 'jinv_efa_receive_all' );
+	}
 } );
 
 function jinv_efa_webhook_url() {
@@ -359,11 +372,20 @@ add_action( 'rest_api_init', function () {
  * Obsah udalosti sa nepoužíva – doklady sa vždy načítajú cez API (podvrhnutá udalosť nič nezapíše).
  */
 function jinv_efa_webhook( WP_REST_Request $req ) {
-	$c      = jinv_efa_cfg();
-	$secret = jinv_decrypt( $c['wh_secret'] );
-	$sig    = (string) $req->get_header( 'x_verteco_signature' );
-	$body   = (string) $req->get_body();
-	if ( '' === $secret || ! preg_match( '/^sha256=([0-9a-f]{64})$/i', $sig, $m ) || ! hash_equals( hash_hmac( 'sha256', $body, $secret ), strtolower( $m[1] ) ) ) {
+	$sig  = (string) $req->get_header( 'x_verteco_signature' );
+	$body = (string) $req->get_body();
+	$cid  = 0;
+	// Jedna adresa pre všetky firmy – firmu určí podpisový kľúč, ktorým je udalosť podpísaná.
+	if ( preg_match( '/^sha256=([0-9a-f]{64})$/i', $sig, $m ) ) {
+		foreach ( array_keys( jinv_companies( true ) ) as $id ) {
+			$secret = jinv_decrypt( (string) ( get_option( jinv_efa_key( $id ), array() )['wh_secret'] ?? '' ) );
+			if ( '' !== $secret && hash_equals( hash_hmac( 'sha256', $body, $secret ), strtolower( $m[1] ) ) ) {
+				$cid = (int) $id;
+				break;
+			}
+		}
+	}
+	if ( ! $cid ) {
 		return new WP_REST_Response( array( 'ok' => false, 'error' => 'invalid signature' ), 401 );
 	}
 	$ev = json_decode( $body, true );
@@ -372,8 +394,8 @@ function jinv_efa_webhook( WP_REST_Request $req ) {
 		return new WP_REST_Response( array( 'ok' => true, 'ignored' => 'old' ), 200 );
 	}
 	if ( is_array( $ev ) && 'invoice.received' === ( $ev['event'] ?? $req->get_header( 'x_verteco_event' ) ) ) {
-		if ( ! wp_next_scheduled( 'jinv_efa_cron_now' ) ) {
-			wp_schedule_single_event( time(), 'jinv_efa_cron_now' );
+		if ( ! wp_next_scheduled( 'jinv_efa_cron_now', array( $cid ) ) ) {
+			wp_schedule_single_event( time(), 'jinv_efa_cron_now', array( $cid ) );
 		}
 		if ( function_exists( 'spawn_cron' ) ) {
 			spawn_cron();
@@ -381,8 +403,8 @@ function jinv_efa_webhook( WP_REST_Request $req ) {
 	}
 	return new WP_REST_Response( array( 'ok' => true ), 200 );
 }
-add_action( 'jinv_efa_cron_now', function () {
-	jinv_efa_receive_all();
+add_action( 'jinv_efa_cron_now', function ( $cid = 1 ) {
+	jinv_company_run( (int) $cid ?: 1, 'jinv_efa_receive_all' );
 } );
 
 /** Zapne okamžité doručovanie: nastaví webhook u poskytovateľa a nový podpisový kľúč. Vráti true alebo WP_Error. */
@@ -390,6 +412,10 @@ function jinv_efa_webhook_enable() {
 	$c = jinv_efa_cfg();
 	if ( 'verteco' !== $c['provider'] ) {
 		return new WP_Error( 'jinv_efa_wh', 'Webhook vie Jupiter nastaviť len pri poskytovateľovi Verteco. Pri inom ho nastavte v jeho portáli; príjem každých 30 minút funguje aj bez neho.' );
+	}
+	if ( '' === $c['company_id'] ) {
+		jinv_efa_test(); // zistí ID firmy u poskytovateľa
+		$c = jinv_efa_cfg();
 	}
 	if ( '' === $c['company_id'] ) {
 		return new WP_Error( 'jinv_efa_wh', 'Najprv otestujte spojenie (zistí sa ID firmy u poskytovateľa).' );
@@ -522,7 +548,7 @@ function jinv_render_efa_receive() {
 	$msg = get_transient( 'jinv_efa_rcv_' . $uid );
 	delete_transient( 'jinv_efa_rcv_' . $uid );
 	global $wpdb;
-	$cnt  = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE kind = 'received' AND source = 'efaktura'" ); // phpcs:ignore
+	$cnt  = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . jinv_table() . " WHERE kind = 'received' AND source = 'efaktura'" . jinv_company_sql() ); // phpcs:ignore
 	$next = wp_next_scheduled( 'jinv_efa_cron' );
 	?>
 	<div class="jinv-panel">

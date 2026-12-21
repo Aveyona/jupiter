@@ -60,9 +60,9 @@ function jinv_defaults() {
 }
 
 function jinv_settings() {
-	$s = wp_parse_args( (array) get_option( 'jinv_settings', array() ), jinv_defaults() );
+	$s = wp_parse_args( (array) get_option( jinv_settings_key(), array() ), jinv_defaults() );
 	// Bez vlastného IBAN-u sa použije prvý účet z WooCommerce → Platby → Priamy bankový prevod.
-	if ( '' === trim( (string) $s['iban'] ) ) {
+	if ( '' === trim( (string) $s['iban'] ) && jinv_company() === jinv_shop_company() ) {
 		$acc = get_option( 'woocommerce_bacs_accounts', array() );
 		if ( is_array( $acc ) && ! empty( $acc[0]['iban'] ) ) {
 			$s['iban'] = strtoupper( preg_replace( '/\s+/', '', (string) $acc[0]['iban'] ) );
@@ -80,8 +80,8 @@ function jinv_settings() {
 
 /** Zmena vybraných nastavení (ostatné ostávajú). */
 function jinv_settings_update( array $vals ) {
-	$out = wp_parse_args( (array) get_option( 'jinv_settings', array() ), jinv_defaults() );
-	update_option( 'jinv_settings', array_merge( $out, $vals ), false );
+	$out = wp_parse_args( (array) get_option( jinv_settings_key(), array() ), jinv_defaults() );
+	update_option( jinv_settings_key(), array_merge( $out, $vals ), false );
 }
 
 function jinv_opt( $k ) {
@@ -150,7 +150,7 @@ add_action( 'admin_post_jinv_apply_preset', function () {
 	if ( ! isset( $presets[ $key ]['values'] ) ) {
 		wp_die( 'Neznáma predvoľba.' );
 	}
-	$out     = wp_parse_args( (array) get_option( 'jinv_settings', array() ), jinv_defaults() );
+	$out     = wp_parse_args( (array) get_option( jinv_settings_key(), array() ), jinv_defaults() );
 	$allowed = array_keys( jinv_defaults() );
 	foreach ( (array) $presets[ $key ]['values'] as $k => $v ) {
 		if ( in_array( $k, $allowed, true ) && is_scalar( $v ) ) {
@@ -161,7 +161,7 @@ add_action( 'admin_post_jinv_apply_preset', function () {
 		$out['due_days'] = max( 0, min( 365, (int) $out['due_days'] ) );
 	}
 	$out['preset'] = $key;
-	update_option( 'jinv_settings', $out, false );
+	update_option( jinv_settings_key(), $out, false );
 	wp_safe_redirect( admin_url( 'admin.php?page=j-invoices-settings&section=doklady&preset_done=' . rawurlencode( $key ) ) );
 	exit;
 } );
@@ -251,7 +251,7 @@ add_action( 'admin_post_jinv_save_settings', function () {
 	$in       = wp_unslash( $_POST );
 	$sections = jinv_settings_sections();
 	$section  = isset( $in['section'] ) && isset( $sections[ $in['section'] ] ) ? $in['section'] : 'dodavatel';
-	$out      = wp_parse_args( (array) get_option( 'jinv_settings', array() ), jinv_defaults() ); // ukladajú sa len polia odoslanej záložky, ostatné ostávajú
+	$out      = wp_parse_args( (array) get_option( jinv_settings_key(), array() ), jinv_defaults() ); // ukladajú sa len polia odoslanej záložky, ostatné ostávajú
 	$prev     = $out;
 	foreach ( jinv_setting_fields() as $gname => $group ) {
 		if ( ! in_array( $gname, $sections[ $section ][1], true ) ) {
@@ -294,7 +294,7 @@ add_action( 'admin_post_jinv_save_settings', function () {
 		}
 	}
 	$out['transfer_methods'] = implode( ',', array_filter( array_map( 'sanitize_key', explode( ',', (string) $out['transfer_methods'] ) ) ) );
-	update_option( 'jinv_settings', $out, false );
+	update_option( jinv_settings_key(), $out, false );
 	wp_safe_redirect( admin_url( 'admin.php?page=j-invoices-settings&section=' . $section . '&saved=1' ) );
 	exit;
 } );

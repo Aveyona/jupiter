@@ -2,18 +2,18 @@
   "repo": "Aveyona/jupiter",
   "plugins": {
     "j-help": {
-      "version": "1.13.0",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-help-v1.13.0/j-help-v1.13.0.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-help-v1.13.0",
-      "published": "2026-12-18",
-      "notes": "Plán vývoja podľa skutočného stavu: hotové etapy s dátumom, rozpracované nasadenie a plánované funkcie, súhrn počtu etáp. Aktuálne popisy J-Fakturácie, J-Pošty a J-Skladu v prehľade."
+      "version": "1.14.0",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-help-v1.14.0/j-help-v1.14.0.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-help-v1.14.0",
+      "published": "2026-12-21",
+      "notes": "Plán vývoja: hotový príjem e-faktúr, prebieha podpora viacerých firiem (s. r. o. a živnosť)."
     },
     "j-invoices": {
-      "version": "0.14.0",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.14.0/j-invoices-v0.14.0.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.14.0",
-      "published": "2026-12-19",
-      "notes": "Príjem e-faktúr: prijaté e-faktúry a dobropisy sa samy zapíšu do Prijatých faktúr (dodávateľ, VS, sumy, položky, PDF a originál XML), automaticky aj cez webhook."
+      "version": "0.15.0",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-invoices-v0.15.0/j-invoices-v0.15.0.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-invoices-v0.15.0",
+      "published": "2026-12-21",
+      "notes": "Viac firiem: prepínač firiem, vlastné údaje dodávateľa, číselné rady, banka a e-faktúra pre každú firmu (napr. s. r. o. a živnosť); doklady v tých istých tabuľkách so stĺpcom firma."
     },
     "j-emails": {
       "version": "0.5.4",
@@ -37,11 +37,11 @@
       "notes": "Obrázky e-shopu sa v Knižnici multimédií skryjú aj pri premenovanej administrácii (/wp-admin/) a skryjú sa aj obrázky nahraté k produktu, ktoré produkt práve nepoužíva. Storno dokladu sa hneď prejaví v účtovníctve. Merné jednotky pri produkte (kus, hodina, kg, mesiac, licencia… aj vlastné), zobrazené pri zásobe, v dokladoch, pohyboch a balíčkoch, voliteľne aj pri cene v obchode. Balíčky (zostavy): k produktu sa v košíku automaticky pridajú súčasti (napr. členstvo a hodiny poradenstva) za bežnú alebo vlastnú cenu; prehľad J-Sklad → Balíčky. Akcie a novinky: hromadné zľavy s dátumom od – do a názvom akcie, novinky ručne alebo automaticky, štítky v obchode, krátke kódy [jsk_akcie] a [jsk_novinky]. Inventúra (súpis, čítačka, protokol, storno) a v príjemke dodávateľ z adresára J-Fakturácie s prepojením na prijatú faktúru."
     },
     "j-uctovnictvo": {
-      "version": "0.9.3",
-      "package": "https://github.com/Aveyona/jupiter/releases/download/j-uctovnictvo-v0.9.3/j-uctovnictvo-v0.9.3.zip",
-      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-uctovnictvo-v0.9.3",
-      "published": "2026-12-01",
-      "notes": "Na zaúčtovanie: chybu, ktorá už nie je aktuálna (zmazaný doklad, uzavreté obdobie), sa dá skryť."
+      "version": "0.10.0",
+      "package": "https://github.com/Aveyona/jupiter/releases/download/j-uctovnictvo-v0.10.0/j-uctovnictvo-v0.10.0.zip",
+      "url": "https://github.com/Aveyona/jupiter/releases/tag/j-uctovnictvo-v0.10.0",
+      "published": "2026-12-21",
+      "notes": "Pri viacerých firmách účtuje len doklady, úhrady a banku svojej firmy (s. r. o.)."
     },
     "j-notes": {
       "version": "0.2.1",
